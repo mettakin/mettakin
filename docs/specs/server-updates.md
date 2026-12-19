@@ -64,4 +64,6 @@ Then on the real server after the deploy: `needrestart -b` lists no service to r
 
 The same day, a reboot by hand of the real server took it offline for about 30 seconds.
 
-Still to check: the real server after the first deploy.
+After the first deploy, the same day: `needrestart -b` on the real server lists nothing to restart, and the running kernel (6.12.122) is the newest one installed.
+
+Not seen yet: an update arriving on the real server and restarting things by itself.
