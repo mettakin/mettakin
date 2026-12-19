@@ -68,9 +68,13 @@ class ExperienceQuerySet(models.QuerySet):
         answers = models.Q(responses__author__consent_version=CONSENT_VERSION)
         if not member.is_authenticated:
             answers &= models.Q(responses__visibility=Experience.Visibility.PUBLIC)
-        return self.visible_to(member).annotate(
-            resonance_count=models.Count("resonances", distinct=True),
-            answer_count=models.Count("responses", filter=answers, distinct=True),
+        return (
+            self.visible_to(member)
+            .annotate(
+                resonance_count=models.Count("resonances", distinct=True),
+                answer_count=models.Count("responses", filter=answers, distinct=True),
+            )
+            .order_by("-created_at", "-pk")
         )
 
 

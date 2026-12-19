@@ -1,10 +1,12 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.test import TestCase
 from django.urls import reverse
 
 from members.models import Member
 
-from .models import Experience, Phenomenon, Resonance
+from .models import Experience, Phenomenon, Practice, Resonance
 
 
 def member(name="test-member", consent=True, **fields):
@@ -197,6 +199,42 @@ class TagPageTests(TestCase):
         self.assertNotContains(self.client.get(reverse("home")), "Test phenomenon")
         self.client.force_login(member("reader"))
         self.assertContains(self.client.get(url), "Test phenomenon")
+
+
+class ListedExperienceOrderingTests(TestCase):
+    def setUp(self):
+        self.author = member()
+        self.practice = Practice.named("Test practice")
+        self.phenomenon = Phenomenon.named("Test phenomenon")
+        self.parent = experience(self.author, title="Test parent")
+        self.first = experience(
+            self.author, practice=self.practice, in_response_to=self.parent, title="Test one"
+        )
+        self.second = experience(
+            self.author, practice=self.practice, in_response_to=self.parent, title="Test two"
+        )
+        for entry in (self.first, self.second):
+            entry.phenomena.add(self.phenomenon)
+
+        # Creation order and timestamp order differ.
+        Experience.objects.filter(pk=self.first.pk).update(
+            created_at=self.second.created_at + timedelta(seconds=1)
+        )
+
+    def test_tag_pages_show_newest_first(self):
+        for tag in (self.practice, self.phenomenon):
+            with self.subTest(tag=tag):
+                response = self.client.get(tag.get_absolute_url())
+                self.assertEqual(list(response.context["experiences"]), [self.first, self.second])
+
+    def test_answers_show_newest_first(self):
+        response = self.client.get(self.parent.get_absolute_url())
+        self.assertEqual(list(response.context["responses"]), [self.first, self.second])
+
+    def test_same_timestamp_shows_higher_id_first(self):
+        Experience.objects.filter(pk=self.first.pk).update(created_at=self.second.created_at)
+        response = self.client.get(self.practice.get_absolute_url())
+        self.assertEqual(list(response.context["experiences"]), [self.second, self.first])
 
 
 class HomePageTests(TestCase):

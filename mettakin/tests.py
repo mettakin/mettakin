@@ -84,6 +84,11 @@ class AlertTests(TestCase):
 
 
 class HomeTests(TestCase):
+    def test_skip_link_targets_main_content(self):
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, '<a class="skip-link" href="#content">Skip to content</a>')
+        self.assertContains(response, '<main class="main" id="content" tabindex="-1">', count=1)
+
     def test_home_shows_mettakin(self):
         response = self.client.get(reverse("home"))
         self.assertContains(response, "Mettakin")

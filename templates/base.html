@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="{% static 'main.css' %}">
 </head>
 <body>
+  <a class="skip-link" href="#content">Skip to content</a>
   {% include "_icons.html" %}
   <header class="bar">
     <a class="brand" href="{% url 'home' %}">{% include "_i.html" with name="lotus" %}<span class="brand-name">mettakin</span></a>
@@ -29,7 +30,7 @@
   </header>
 
   <div class="page{% block page_class %}{% endblock %}">
-    <main class="main">{% block main %}{% endblock %}</main>
+    <main class="main" id="content" tabindex="-1">{% block main %}{% endblock %}</main>
     {% block side_wrap %}<aside class="side">{% block side %}{% include "_care.html" %}{% endblock %}</aside>{% endblock %}
   </div>
 

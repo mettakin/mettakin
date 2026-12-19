@@ -247,3 +247,26 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.skip-link {
+  position: fixed;
+  z-index: 9999;
+  top: 0.75rem;
+  left: 0.75rem;
+  max-width: calc(100% - 1.5rem);
+  box-sizing: border-box;
+  padding: 0.75rem 1rem;
+  background: var(--fg);
+  color: var(--panel);
+  border-radius: 0.5rem;
+  transform: translateY(calc(-100% - 1rem));
+}
+
+.skip-link:focus {
+  transform: none;
+  outline: 3px solid var(--fg);
+  outline-offset: 2px;
+}
+
+#content { scroll-margin-top: 4rem; }
+#content:focus { outline: none; }
