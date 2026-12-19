@@ -1,6 +1,7 @@
 import logging
 
 from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.signals import user_logged_in
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.signals import post_delete
@@ -53,6 +54,12 @@ class Member(AbstractUser):
         self.consent_given_at = None
         self.consent_version = None
         self.save(update_fields=["consent_given_at", "consent_version"])
+
+
+@receiver(user_logged_in)
+def keep_signed_in(sender, request, **kwargs):
+    """A signed-out draft makes the session short. Signing in brings back the normal length."""
+    request.session.set_expiry(None)
 
 
 @receiver(post_delete, sender=Member)

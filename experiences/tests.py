@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.test import TestCase
 from django.urls import reverse
 
@@ -77,6 +78,30 @@ class WriteTests(TestCase):
         self.post(title="Test draft")
         self.assertEqual(Experience.objects.get().title, "Test draft")
         self.assertNotIn("draft", self.client.session)
+
+    def test_signed_out_draft_lasts_an_hour_and_signing_in_ends_the_countdown(self):
+        self.post(title="Test draft")
+        self.assertEqual(self.client.session.get_expiry_age(), 60 * 60)
+        self.client.force_login(member())
+        self.assertEqual(self.client.session.get_expiry_age(), settings.SESSION_COOKIE_AGE)
+        self.assertContains(self.client.get(reverse("write")), 'value="Test draft"')
+
+    def test_draft_says_it_is_not_shared_yet(self):
+        self.assertNotContains(self.client.get(reverse("write")), "isn't shared yet")
+        self.post(title="Test draft")
+        self.assertContains(self.client.get(reverse("write")), "isn't shared yet")
+
+    def test_start_over_clears_the_draft_and_shares_nothing(self):
+        for signed_in in (False, True):
+            with self.subTest(signed_in=signed_in):
+                self.client.logout()
+                self.post(title="Test draft")
+                if signed_in:
+                    self.client.force_login(member())
+                response = self.post(title="", discard="1")
+                self.assertRedirects(response, reverse("write"))
+                self.assertNotContains(self.client.get(reverse("write")), "Test draft")
+                self.assertFalse(Experience.objects.exists())
 
     def test_only_the_author_can_edit(self):
         author = member()

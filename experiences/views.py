@@ -12,6 +12,7 @@ from .forms import ExperienceForm
 from .models import Experience, Phenomenon, Practice, Resonance
 
 DRAFT = "draft"
+DRAFT_SECONDS = 60 * 60
 DRAFT_FIELDS = ["title", "body", "visibility", "practice_name", "phenomena_names"]
 
 
@@ -75,15 +76,21 @@ def write(request, respond_to=None):
     parent = None
     if respond_to:
         parent = get_object_or_404(Experience.objects.visible_to(request.user), pk=respond_to)
+    if "discard" in request.POST:
+        request.session.pop(DRAFT, None)
+        return redirect(request.path)
     draft = request.session.get(DRAFT) if request.method == "GET" else None
     form = ExperienceForm(request.POST or None, initial=draft)
     if form.is_valid():
         if not request.user.is_authenticated:
             request.session[DRAFT] = {field: request.POST.get(field, "") for field in DRAFT_FIELDS}
+            # Someone else may open this browser next. Signing in lifts the limit.
+            request.session.set_expiry(DRAFT_SECONDS)
             return after("join", request.path)
         request.session.pop(DRAFT, None)
         return redirect(form.save(author=request.user, in_response_to=parent))
-    return render(request, "experiences/write.html", {"form": form, "parent": parent})
+    context = {"form": form, "parent": parent, "draft": draft}
+    return render(request, "experiences/write.html", context)
 
 
 @login_required

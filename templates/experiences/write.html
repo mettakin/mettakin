@@ -9,10 +9,14 @@
       {% if parent %}
         <p class="meta"><span>{% include "_i.html" with name="chat" %}answering <a href="{{ parent.get_absolute_url }}">{{ parent.title }}</a></span></p>
       {% endif %}
+      {% if draft %}
+        <p>This story isn't shared yet. Read it once more and press share. Not yours, or changed your mind? Start over.</p>
+      {% endif %}
       <form method="post" class="form">
         {% csrf_token %}
         {{ form.as_div }}
         <button class="btn primary big">{% include "_i.html" with name="spark" %}{% if editing %}save{% else %}share{% endif %}</button>
+        {% if draft %}<button class="btn big" name="discard" value="1" formnovalidate>start over</button>{% endif %}
       </form>
     </div>
   </section>

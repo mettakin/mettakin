@@ -192,6 +192,42 @@
         state: started
         daemon_reload: true
 
+    # Django ignores expired sessions but never deletes them, and they can hold unfinished stories.
+    - name: Install the job that deletes expired sessions
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/{{ item.name }}"
+        content: "{{ item.content }}"
+      loop:
+        - name: mettakin-clearsessions.service
+          content: |
+            [Unit]
+            Description=Delete expired Mettakin sessions
+
+            [Service]
+            Type=oneshot
+            User=mettakin
+            ExecStart=/usr/local/bin/mettakin-manage clearsessions
+        - name: mettakin-clearsessions.timer
+          content: |
+            [Unit]
+            Description=Delete expired Mettakin sessions every night
+
+            [Timer]
+            OnCalendar=*-*-* 03:30 UTC
+            Persistent=true
+
+            [Install]
+            WantedBy=timers.target
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Start the session cleanup timer
+      ansible.builtin.systemd_service:
+        name: mettakin-clearsessions.timer
+        enabled: true
+        state: started
+        daemon_reload: true
+
     - name: Limit sign-in and join attempts
       ansible.builtin.copy:
         dest: /etc/nginx/conf.d/mettakin-limits.conf
