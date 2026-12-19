@@ -1,0 +1,19 @@
+#!/bin/sh
+# Lint and secret gate on exactly what is being committed.
+# Turn on once per clone: git config core.hooksPath scripts/hooks
+set -eu
+
+gitleaks protect --staged --redact --no-banner
+
+if ! git diff --cached --quiet --diff-filter=d -- '*.py'; then
+    ruff=ruff
+    [ -x .venv/bin/ruff ] && ruff="$PWD/.venv/bin/ruff"
+    # Check the staged version, not the working copy: the two differ when a file is partly staged.
+    staged=$(mktemp -d)
+    trap 'rm -rf "$staged"' EXIT
+    git checkout-index --all --prefix="$staged/"
+    git diff --cached --name-only --diff-filter=d -z -- '*.py' > "$staged/.files"
+    cd "$staged"
+    xargs -0 "$ruff" check --force-exclude < .files
+    xargs -0 "$ruff" format --check --force-exclude < .files
+fi

@@ -46,6 +46,7 @@ Every dependency is code we didn't write, can't fully see, and have to keep upda
 - Test what the code does, not how it does it.
 - No network in tests. Replace outside services with a fake that returns recorded responses.
 - The automated checks (CI) must pass. A red check means no merge, without exception. CI also scans the history for leaked secrets.
+- To catch style errors and secrets before they leave your machine, run `git config core.hooksPath scripts/hooks` once in your clone. Optional, needs `ruff` and [gitleaks](https://github.com/gitleaks/gitleaks).
 
 ## Errors and security
 
