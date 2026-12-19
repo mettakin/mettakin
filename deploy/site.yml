@@ -5,7 +5,7 @@
   tasks:
     - name: Install system packages
       ansible.builtin.apt:
-        name: [nginx, certbot, postgresql, git, ufw, fail2ban, unattended-upgrades, sudo, acl]
+        name: [nginx, certbot, postgresql, git, ufw, fail2ban, unattended-upgrades, needrestart, sudo, acl]
         update_cache: true
         cache_valid_time: 3600
 
@@ -47,6 +47,21 @@
         content: |
           APT::Periodic::Update-Package-Lists "1";
           APT::Periodic::Unattended-Upgrade "1";
+
+    # An installed update does nothing until the old code stops running. See docs/specs/server-updates.md.
+    - name: Reboot at night when an update needs it
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/52mettakin-upgrades
+        content: |
+          Unattended-Upgrade::Automatic-Reboot "true";
+          Unattended-Upgrade::Automatic-Reboot-Time "{{ reboot_time }}";
+          Unattended-Upgrade::Remove-Unused-Dependencies "true";
+
+    - name: Restart services that still run replaced libraries
+      ansible.builtin.copy:
+        dest: /etc/needrestart/conf.d/mettakin.conf
+        content: |
+          $nrconf{restart} = 'a';
 
     - name: Create the uv directory
       ansible.builtin.file:

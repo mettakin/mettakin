@@ -17,6 +17,25 @@ Sets up a fresh Debian 13 server and deploys Mettakin with [Ansible](https://doc
    ansible-playbook site.yml
    ```
 
+## Updates
+
+Debian's updates install themselves every morning. Services restart when they need to, and the server reboots at `reboot_time` in `vars.yml` (04:00 UTC) only when an update asks for it. Design: [spec](../docs/specs/server-updates.md).
+
+Python packages and uv are pinned, so you raise them by hand. The weekly audit in GitHub's checks turns red when a Python package has a known vulnerability:
+
+```sh
+uv lock --upgrade-package django   # from the repository root, then a pull request and a deploy
+```
+
+For uv itself, raise `uv_version` in `vars.yml` and deploy.
+
+To see what's still running old code, or waiting for a reboot:
+
+```sh
+ssh <server> needrestart -b
+ssh <server> ls /run/reboot-required
+```
+
 ## Alerts
 
 Server errors and account deletions are emailed to `admin_email`, with no member content. Add the mailbox password to the vault and deploy:

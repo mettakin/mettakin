@@ -32,5 +32,6 @@ The principles the system must honor, the shapes of its data, and the tools. How
 | Local development | Podman | Rootless, no daemon, same database as production |
 | Server | One Debian 13 server in the EU: nginx, gunicorn, systemd, no containers | Few moving parts. The database needs no password because the app connects as its own system user |
 | Setup and secrets | Ansible and Ansible Vault, in [deploy](../deploy/README.md) | Anyone can set up their own copy with one command |
+| Server updates | unattended-upgrades and needrestart, with a nightly reboot when needed. [Spec](specs/server-updates.md) | A security fix protects nobody until it's running |
 
-Settled in decisions [9](decisions.md) and [12](decisions.md).
+Settled in decisions [9](decisions.md), [12](decisions.md) and [16](decisions.md).
