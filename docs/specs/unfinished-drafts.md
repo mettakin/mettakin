@@ -44,4 +44,6 @@ Saving drafts for signed-in members. Nobody has asked for it.
 
 ## Result
 
-2026-12-19, in Chrome on a local copy: the browser keeps a signed-out draft for 60 minutes, and 14 days after joining. The note shows before and after joining, "start over" clears the draft, and sharing works as before. `clearsessions` deleted an expired session and kept a live one. The timer hasn't run on the server yet.
+2026-12-19, in Chrome on a local copy: the browser keeps a signed-out draft for 60 minutes, and 14 days after joining. The note shows before and after joining, "start over" clears the draft, and sharing works as before. `clearsessions` deleted an expired session and kept a live one.
+
+Live the same day: mettakin.com keeps a signed-out draft for 60 minutes. The cleanup job ran once by hand without errors and left no expired sessions, and the timer is set for 03:30 UTC.
