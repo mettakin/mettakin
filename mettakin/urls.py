@@ -9,6 +9,7 @@ urlpatterns = [
     path("", include("experiences.urls")),
     path("", include("members.urls")),
     path("", include("ideas.urls")),
+    path("", include("reports.urls")),
     path("admin/", admin.site.urls),
     path("llms.txt", TemplateView.as_view(template_name="llms.txt", content_type="text/plain")),
     path("robots.txt", TemplateView.as_view(template_name="robots.txt", content_type="text/plain")),

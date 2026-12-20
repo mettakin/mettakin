@@ -26,15 +26,19 @@ def code_lines(exc_info):
     return "\n".join(f"{f.filename}:{f.lineno} in {f.name}\n    {f.line}" for f in frames)
 
 
-def notify(subject, body):
-    """Email the steward. Never raises: the alert must not break the request it reports on."""
-    if not settings.ALERT_EMAIL:
-        return
+def send_quietly(subject, body, to):
+    """Send one email. Never raises: an email must not break the request it's about."""
     try:
-        send_mail(subject, body, None, [settings.ALERT_EMAIL])
+        send_mail(subject, body, None, [to])
     except Exception as error:  # noqa: BLE001 (see above: it never raises)
         # Not a log call, which could end up back in this module.
-        print(f"Could not email the steward: {type(error).__name__}", file=sys.stderr)  # noqa: T201
+        print(f"Could not send an email: {type(error).__name__}", file=sys.stderr)  # noqa: T201
+
+
+def notify(subject, body):
+    """Email the steward, when there is an address to email."""
+    if settings.ALERT_EMAIL:
+        send_quietly(subject, body, settings.ALERT_EMAIL)
 
 
 class AlertHandler(logging.Handler):

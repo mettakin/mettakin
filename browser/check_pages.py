@@ -114,6 +114,8 @@ class PageTests(StaticLiveServerTestCase):
             "respond": reverse("respond", args=[story.pk]),
             "ideas": reverse("ideas"),
             "idea": idea.get_absolute_url(),
+            "report": reverse("report", args=["story", story.pk]),
+            "report_sent": reverse("report_sent"),
         }
         signed_out = {"join": reverse("join"), "login": reverse("login")}
         signed_in = {

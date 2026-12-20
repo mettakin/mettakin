@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Report a post · Mettakin{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block main %}
+  <section class="panel">
+    <div class="panel-head">{% include "_i.html" with name="help" %}<h1>report a post</h1></div>
+    <div class="panel-body">
+      <p>About {% if kind == "comment" %}a comment on {% elif kind == "idea" %}the idea {% else %}the story {% endif %}<a href="{{ back.get_absolute_url }}">{{ back.title }}</a>.</p>
+      <p class="dim">A person reads every report, usually within two days. No machine decides, and the number of reports doesn't matter. We never tell the writer who reported.</p>
+      <form method="post" class="form">
+        {% csrf_token %}
+        {{ form.as_div }}
+        <button class="btn primary big">{% include "_i.html" with name="enter" %}send the report</button>
+      </form>
+    </div>
+  </section>
+{% endblock %}
+
+{% block side %}
+  <section class="panel">
+    <div class="panel-head">{% include "_i.html" with name="help" %}<strong>what we never hide</strong></div>
+    <div class="panel-body"><p class="dim">Fear, rage, terror, the dark night. Strange or sexual energy. Doubt, and disagreeing with a teacher, a tradition or us. If it happened to you, it belongs here.</p></div>
+  </section>
+  <section class="panel">
+    <div class="panel-head">{% include "_i.html" with name="heart" %}<strong>worried about the writer?</strong></div>
+    <div class="panel-body"><p class="dim">A report won't reach them. The helplines below are there for anyone, for them and for you.</p></div>
+  </section>
+  {% include "_care.html" %}
+{% endblock %}

@@ -63,7 +63,8 @@ server {
     }
 {% endif %}
 
-    location ~ ^/(join|login|admin/login|me/password)/$ {
+    # Forms anyone can send, so they get a limit on attempts. The report form also emails.
+    location ~ ^/(join|login|admin/login|me/password|report/[a-z]+/[0-9]+)/$ {
         limit_req zone=mettakin_auth burst=10 nodelay;
         include proxy_params;
         proxy_pass http://unix:/run/mettakin/gunicorn.sock;

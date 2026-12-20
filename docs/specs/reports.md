@@ -1,6 +1,6 @@
 # Spec: reporting a post
 
-Status: partly built. Hiding works, the page and the form are next. Decision [17](../decisions.md).
+Status: partly built. Hiding and the form work. The page is [#77](https://github.com/mettakin/mettakin/issues/77). Decision [17](../decisions.md).
 
 ## Why
 
@@ -96,4 +96,14 @@ The report's words, name and email are erased. Only the post, the reason picked,
 
 **Hiding,** 2026-12-20, on a local copy with existing stories: the steward hid a story in the admin. A visitor got a 404, and the practice page went from 51 stories to 50. The writer still opened it and read the reason. With the reason emptied, everyone could read it again. With the filter taken out on purpose in three places (answer counts, the ideas in the side panel, comments), the tests went red for each.
 
-**The page and the form:** not built yet.
+**The form,** 2026-12-20, on a local copy: a visitor on a phone clicked "report" under a story, picked a reason, left words and an email, and landed on the thank-you page. The report was saved with the story and no member. With no mail server, both emails failed quietly and the report still arrived. With the visibility filter taken out, the erasing taken out, or the ten-minute email limit taken out, the tests went red for each.
+
+How it turned out:
+
+- The report form is `/report/<story|idea|comment>/<number>/`, behind the same nginx limit as signing in. The "report" link shows to everyone but the writer.
+- The steward decides on the report in the admin ("hidden" or "kept up"), and hides the post on the post's own admin page. Picking "hidden" for a post that isn't hidden yet shows a warning. Saving a decision erases the words, the name and the email, and sends the sender our fixed words about it if they left an address.
+- The report's admin page lists the earlier reports about the same post.
+- The ten-minute email limit counts per server process, so with several running the steward can get one email from each.
+- Asking for another look is an email to hello@mettakin.com, as the hidden note says. No form for it yet.
+
+**The page:** not built yet, [#77](https://github.com/mettakin/mettakin/issues/77).

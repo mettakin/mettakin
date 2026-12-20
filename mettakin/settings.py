@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "members",
     "experiences",
     "ideas",
+    "reports",
 ]
 
 AUTH_USER_MODEL = "members.Member"

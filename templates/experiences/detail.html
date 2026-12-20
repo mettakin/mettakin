@@ -18,7 +18,7 @@
         <span>{% include "_i.html" with name="user" %}{% include "members/_name.html" with member=experience.author %}</span>
         <span>{{ experience.created_at|age }} ago</span>
         {% if experience.visibility == "community" %}<span>{% include "_i.html" with name="lock" %}members only</span>{% endif %}
-        {% if experience.author == user %}<a href="{% url 'edit' experience.pk %}">{% include "_i.html" with name="pencil" %}edit</a>{% endif %}
+        {% if experience.author == user %}<a href="{% url 'edit' experience.pk %}">{% include "_i.html" with name="pencil" %}edit</a>{% else %}<a class="quiet" href="{% url 'report' 'story' experience.pk %}" rel="nofollow">report</a>{% endif %}
       </div>
       {% include "_hidden.html" with post=experience %}
       <div class="body">{{ experience.body|linebreaks }}</div>
