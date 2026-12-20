@@ -101,6 +101,8 @@ h1 { font-size: 1.35rem; line-height: 1.3; margin: 0 0 .3rem; }
 .btn.heart.on .i { animation: pop .35s ease-out; }
 .btn.big { font-size: .95rem; padding: .55rem 1rem; }
 .btn .i { transition: transform .15s; }
+.side .btn { white-space: normal; text-align: left; }
+.side .panel-body > form + p { margin-top: .55rem; }
 
 @media (max-width: 40rem) {
   .bar .btn.ghost .label-text { display: none; }
