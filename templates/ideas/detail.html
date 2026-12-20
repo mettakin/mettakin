@@ -2,6 +2,7 @@
 {% load mettakin %}
 
 {% block title %}{{ idea.title }} · Mettakin{% endblock %}
+{% block description %}{{ idea.body|truncatechars:200 }}{% endblock %}
 {% block og_title %}Idea for Mettakin: {{ idea.title }}{% endblock %}
 {% block og_description %}{{ idea.body|truncatechars:200 }}{% endblock %}
 

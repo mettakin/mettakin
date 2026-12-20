@@ -2,10 +2,11 @@
 {% load mettakin %}
 
 {% block title %}Ideas · Mettakin{% endblock %}
+{% block description %}You decide where Mettakin goes. See what members want, vote for it, or suggest your own idea.{% endblock %}
 
 {% block main %}
   <section class="panel">
-    <div class="panel-head">{% include "_i.html" with name="bulb" %}<strong>ideas</strong><span>most wanted first</span></div>
+    <div class="panel-head">{% include "_i.html" with name="bulb" %}<h1>ideas</h1><span>most wanted first</span></div>
     {% for idea in ideas %}
       <article class="row">
         {% include "ideas/_vote.html" %}

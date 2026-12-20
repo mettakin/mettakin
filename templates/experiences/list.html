@@ -1,10 +1,15 @@
 {% extends "base.html" %}
 
+{% block title %}Meditation experiences, in people's own words · Mettakin{% endblock %}
+
 {% block main %}
   {% if not user.is_authenticated %}
     <section class="panel">
       <div class="intro">
-        <p>Meditators share what happened when they sat. Read, say <strong>me too</strong>, tell yours.</p>
+        <div>
+          <h1>Meditation experiences, in people's own words</h1>
+          <p>Meditators share what happened when they sat. Read, say <strong>me too</strong>, tell yours.</p>
+        </div>
         <a class="btn primary big" href="{% url 'write' %}">{% include "_i.html" with name="pencil" %}tell your story</a>
       </div>
       <details class="how">

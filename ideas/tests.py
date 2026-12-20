@@ -47,6 +47,11 @@ class IdeaTests(TestCase):
         self.client.force_login(member("voter"))
         self.assertRedirects(self.client.post(url, {"next": reverse("ideas")}), reverse("ideas"))
 
+    def test_each_idea_describes_itself_to_search_engines(self):
+        shown = Idea.objects.create(author=member(), title="Test", body="Test body.")
+        response = self.client.get(shown.get_absolute_url())
+        self.assertContains(response, '<meta name="description" content="Test body.">', html=True)
+
     def test_visitors_read_but_members_talk(self):
         shown = Idea.objects.create(author=member(), title="Test", body="Test.")
         response = self.client.post(shown.get_absolute_url(), {"body": "Test comment."})

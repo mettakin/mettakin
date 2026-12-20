@@ -32,6 +32,7 @@ Every dependency is code we didn't write, can't fully see, and have to keep upda
 - Logic lives in models and plain functions. Views stay thin. Templates only display.
 - Name things after the [core concepts](architecture.md#core-concepts): `Experience`, `Resonance`, `Phenomenon`. One vocabulary from the database to the interface.
 - Small functions, small files. If something needs a long explanation, split it.
+- A public page says what it is: its own `title`, its own `description` and one `<h1>`. That's what people see on Google. Anything else for the `<head>` goes in `{% block head %}`.
 
 ## Comments
 

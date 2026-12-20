@@ -393,3 +393,19 @@ class HomePageTests(TestCase):
             content.index("Test experience B"),
             content.index("Test experience A"),
         )
+
+
+class SearchEngineTests(TestCase):
+    def test_home_page_says_what_it_is(self):
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, "<title>Meditation experiences, in people's own words")
+        self.assertContains(response, "<h1", count=1)
+
+    def test_answer_forms_stay_out_of_search_results(self):
+        noindex = '<meta name="robots" content="noindex">'
+        shown = experience(member())
+        respond = self.client.get(reverse("respond", args=[shown.pk]))
+        self.assertContains(respond, noindex, html=True)
+        for url in (reverse("home"), reverse("write"), shown.get_absolute_url()):
+            with self.subTest(url=url):
+                self.assertNotContains(self.client.get(url), "noindex")

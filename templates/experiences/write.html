@@ -2,6 +2,9 @@
 
 {% block title %}{% if editing %}Edit{% else %}Tell your story{% endif %} · Mettakin{% endblock %}
 
+{# Every story has its own answer form, all alike. Search engines only need /write/. #}
+{% block head %}{% if parent %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+
 {% block main %}
   <section class="panel">
     <div class="panel-head">{% include "_i.html" with name="pencil" %}<strong>{% if editing %}edit your story{% else %}tell your story{% endif %}</strong></div>
