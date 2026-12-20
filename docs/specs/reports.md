@@ -1,6 +1,6 @@
 # Spec: reporting a post
 
-Status: planned. Decision [17](../decisions.md).
+Status: partly built. Hiding works, the page and the form are next. Decision [17](../decisions.md).
 
 ## Why
 
@@ -54,7 +54,9 @@ The cost: something bad can stay up for a night. [#3](https://github.com/mettaki
 
 A hidden post is gone for everyone except its writer and the steward, as if it had never been there. The writer still sees it, marked as hidden, with the reason and the date. They can edit it and ask for another look. It comes back only when the steward says so.
 
-The steward writes the reason for the writer to read. It says which point of the list it's about, and what in the post it means. Under it, every time: "Think we got it wrong? Change it or tell us why, and we'll look again. You can also take it to a court."
+The steward writes the reason for the writer to read. It says which point of the list it's about, and what in the post it means. Under it, every time: where to write if we got it wrong or the post has changed, and that they can also take it to a court.
+
+In the admin, the steward types the reason into "Hide it, because", and that alone hides the post. Emptying it brings the post back. There's no separate switch, so nobody can hide something without saying why.
 
 ### A writer only hears about a report if something changes
 
@@ -92,4 +94,6 @@ The report's words, name and email are erased. Only the post, the reason picked,
 
 ## Result
 
-Not built yet.
+**Hiding,** 2026-12-20, on a local copy with existing stories: the steward hid a story in the admin. A visitor got a 404, and the practice page went from 51 stories to 50. The writer still opened it and read the reason. With the reason emptied, everyone could read it again. With the filter taken out on purpose in three places (answer counts, the ideas in the side panel, comments), the tests went red for each.
+
+**The page and the form:** not built yet.

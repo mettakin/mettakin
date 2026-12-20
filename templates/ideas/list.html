@@ -15,6 +15,7 @@
           <div class="meta">
             <span>{% include "_i.html" with name="user" %}{% include "members/_name.html" with member=idea.author %}</span>
             {% if idea.status != "open" %}<span class="label">{{ idea.status }}</span>{% endif %}
+            {% if idea.hidden_reason %}<span class="label">hidden</span>{% endif %}
             <span>{{ idea.created_at|age }}</span>
           </div>
         </div>

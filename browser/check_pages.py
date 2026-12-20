@@ -98,6 +98,12 @@ class PageTests(StaticLiveServerTestCase):
             author=self.member, title="Test " + "long idea " * 10, body="Test body."
         )
         Comment.objects.create(idea=idea, author=reader, body="Test comment.")
+        # Hidden posts, which only their writer sees.
+        reason = "Test reason. " + "Testword" * 20
+        hidden = experience(self.member, title="Test hidden", hidden_reason=reason)
+        Comment.objects.create(
+            idea=idea, author=self.member, body="Test hidden comment.", hidden_reason=reason
+        )
 
         public = {
             "home": reverse("home"),
@@ -111,6 +117,7 @@ class PageTests(StaticLiveServerTestCase):
         }
         signed_out = {"join": reverse("join"), "login": reverse("login")}
         signed_in = {
+            "experience": hidden.get_absolute_url(),
             "consent": reverse("consent"),
             "edit": reverse("edit", args=[story.pk]),
             "me": reverse("me"),

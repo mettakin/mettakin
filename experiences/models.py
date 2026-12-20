@@ -4,6 +4,7 @@ from django.urls import reverse
 from django.utils.text import slugify
 
 from members.models import CONSENT_VERSION
+from mettakin.hiding import Hideable, not_hidden_from
 
 
 class Tag(models.Model):
@@ -55,19 +56,24 @@ class Phenomenon(Tag):
         return reverse("phenomenon", args=[self.slug])
 
 
+def readable_by(member, prefix=""):
+    """The one condition for who can read an experience, also when it's reached as an answer."""
+    # Withdrawing consent hides everything the member wrote until they consent again.
+    consented = models.Q(**{f"{prefix}author__consent_version": CONSENT_VERSION})
+    readable = consented & not_hidden_from(member, prefix)
+    if not member.is_authenticated:
+        readable &= models.Q(**{f"{prefix}visibility": Experience.Visibility.PUBLIC})
+    return readable
+
+
 class ExperienceQuerySet(models.QuerySet):
     def visible_to(self, member):
-        # Withdrawing consent hides everything the member wrote until they consent again.
-        visible = self.filter(author__consent_version=CONSENT_VERSION)
-        if not member.is_authenticated:
-            visible = visible.filter(visibility=Experience.Visibility.PUBLIC)
+        visible = self.filter(readable_by(member))
         return visible.select_related("author", "author__operator", "practice")
 
     def listed(self, member):
         """Visible experiences with me-too and answer counts. Only visible answers count."""
-        answers = models.Q(responses__author__consent_version=CONSENT_VERSION)
-        if not member.is_authenticated:
-            answers &= models.Q(responses__visibility=Experience.Visibility.PUBLIC)
+        answers = readable_by(member, "responses__")
         return (
             self.visible_to(member)
             .annotate(
@@ -78,7 +84,7 @@ class ExperienceQuerySet(models.QuerySet):
         )
 
 
-class Experience(models.Model):
+class Experience(Hideable):
     class Visibility(models.TextChoices):
         PUBLIC = "public", "Everyone, including search engines"
         COMMUNITY = "community", "Only Mettakin members"

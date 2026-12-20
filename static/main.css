@@ -192,6 +192,9 @@ p.dim a { text-decoration: underline; }
 /* Reading */
 .story { padding: 1rem 1.1rem; }
 .story .body { font-family: var(--serif); font-size: 1.12rem; line-height: 1.75; margin: 1rem 0; max-width: 40rem; }
+.hidden-note { margin: .8rem 0; padding: .1rem .8rem; border-left: 3px solid var(--heart); font-size: .9rem; max-width: 40rem; }
+.hidden-note p { margin: .5rem 0; }
+.hidden-note a { text-decoration: underline; }
 .crumb { font-family: var(--mono); font-size: .75rem; display: inline-flex; gap: .35rem; align-items: center; margin-bottom: .6rem; }
 .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .7rem 1.1rem; border-top: 1px solid var(--line); }
 .toolbar .hint { font-size: .75rem; color: var(--dim); margin-left: auto; }

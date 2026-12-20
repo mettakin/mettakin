@@ -58,6 +58,8 @@ def export(request):
                 "phenomena": [str(p) for p in e.phenomena.all()],
                 "visibility": e.visibility,
                 "created_at": e.created_at,
+                "hidden_at": e.hidden_at,
+                "hidden_reason": e.hidden_reason,
             }
             for e in member.experiences.prefetch_related("phenomena").select_related("practice")
         ],

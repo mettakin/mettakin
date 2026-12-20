@@ -2,8 +2,10 @@ from django.conf import settings
 from django.db import models
 from django.urls import reverse
 
+from mettakin.hiding import Hideable, HideableQuerySet
 
-class IdeaQuerySet(models.QuerySet):
+
+class IdeaQuerySet(HideableQuerySet):
     def ranked(self):
         """Most votes first, then newest."""
         return (
@@ -13,7 +15,7 @@ class IdeaQuerySet(models.QuerySet):
         )
 
 
-class Idea(models.Model):
+class Idea(Hideable):
     class Status(models.TextChoices):
         OPEN = "open", "open"
         PLANNED = "planned", "planned"
@@ -54,13 +56,15 @@ class Vote(models.Model):
         return f"{self.member} voted for {self.idea}"
 
 
-class Comment(models.Model):
+class Comment(Hideable):
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="idea_comments"
     )
     idea = models.ForeignKey(Idea, on_delete=models.CASCADE, related_name="comments")
     body = models.TextField(max_length=5_000)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = HideableQuerySet.as_manager()
 
     class Meta:
         ordering = ["created_at"]

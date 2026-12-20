@@ -11,10 +11,10 @@ class CommentInline(admin.TabularInline):
 
 @admin.register(Idea)
 class IdeaAdmin(admin.ModelAdmin):
-    list_display = ["title", "author", "status", "created_at"]
+    list_display = ["title", "author", "status", "created_at", "hidden_at"]
     list_filter = ["status"]
     list_editable = ["status"]
-    fields = ["title", "body", "author", "status", "note", "issue_url"]
+    fields = ["title", "body", "author", "status", "note", "issue_url", "hidden_reason"]
     inlines = [CommentInline]
     actions = ["send_to_builders"]
 
@@ -25,7 +25,7 @@ class IdeaAdmin(admin.ModelAdmin):
             self.message_user(request, "GitHub isn't set up.", messages.ERROR)
             return
         sent = 0
-        for idea in queryset.filter(issue_url="").ranked():
+        for idea in queryset.filter(issue_url="", hidden_reason="").ranked():
             try:
                 github.send(idea, request.build_absolute_uri(idea.get_absolute_url()))
             except github.GitHubError as error:

@@ -20,6 +20,7 @@
         {% if experience.visibility == "community" %}<span>{% include "_i.html" with name="lock" %}members only</span>{% endif %}
         {% if experience.author == user %}<a href="{% url 'edit' experience.pk %}">{% include "_i.html" with name="pencil" %}edit</a>{% endif %}
       </div>
+      {% include "_hidden.html" with post=experience %}
       <div class="body">{{ experience.body|linebreaks }}</div>
       {% if experience.practice or experience.phenomena.exists %}
         <div class="chips">

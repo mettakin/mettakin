@@ -70,6 +70,8 @@ A page can check visibility correctly while something next to it leaks. Every on
 - Error pages. "Not found" and "not allowed" look the same to a visitor, so a URL can't confirm that something exists.
 - Exports, admin actions and anything an agent can call.
 
+The filter is `visible_to(member)`, on stories, ideas and comments. It also leaves out posts the steward has [hidden](specs/reports.md). Through a relation, like the answers to a story, use `readable_by` with a prefix.
+
 ## How a change lands
 
 1. **An issue first** for anything bigger than a small fix. Describe the plan before writing code. Want an existing issue? Say so in a comment. `good first issue`? Just start. Anything bigger: post your plan in the issue and wait for a thumbs-up. If it touches experiences, members, sign-in or `/mcp`, the plan says in a few lines what could leak and how the change prevents it. For a bigger feature, the agreed plan becomes a short [spec](specs/TEMPLATE.md).

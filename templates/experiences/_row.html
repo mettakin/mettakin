@@ -8,6 +8,7 @@
       {% if experience.resonance_count %}<span>{% include "_i.html" with name="heart" %}{{ experience.resonance_count }}</span>{% endif %}
       {% if experience.answer_count %}<span>{% include "_i.html" with name="chat" %}{{ experience.answer_count }}</span>{% endif %}
       {% if experience.visibility == "community" %}<span title="only members can read it">{% include "_i.html" with name="lock" %}members</span>{% endif %}
+      {% if experience.hidden_reason %}<span class="label">hidden</span>{% endif %}
       <span>{{ experience.created_at|age }}</span>
     </div>
   </div>

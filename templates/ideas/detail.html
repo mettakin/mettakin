@@ -17,6 +17,7 @@
         <span class="label">{{ idea.status }}</span>
         {% if idea.issue_url %}<a href="{{ idea.issue_url }}">builders are on it</a>{% endif %}
       </div>
+      {% include "_hidden.html" with post=idea %}
       <div class="body">{{ idea.body|linebreaks }}</div>
       {% if idea.note %}<div class="body dim">{{ idea.note|linebreaks }}</div>{% endif %}
     </div>
@@ -33,6 +34,7 @@
     {% for comment in comments %}
       <div class="row"><div class="row-main">
         <div class="meta"><span>{% include "_i.html" with name="user" %}{% include "members/_name.html" with member=comment.author %}</span><span>{{ comment.created_at|age }} ago</span></div>
+        {% include "_hidden.html" with post=comment %}
         {{ comment.body|linebreaks }}
       </div></div>
     {% empty %}

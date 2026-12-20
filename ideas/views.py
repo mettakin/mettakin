@@ -22,16 +22,17 @@ def voted_ids(member):
 
 def ideas(request):
     finished = [Idea.Status.SHIPPED, Idea.Status.DECLINED]
+    visible = Idea.objects.visible_to(request.user).ranked()
     context = {
-        "ideas": Idea.objects.ranked().exclude(status__in=finished),
-        "done": Idea.objects.ranked().filter(status__in=finished).order_by("-created_at", "-pk"),
+        "ideas": visible.exclude(status__in=finished),
+        "done": visible.filter(status__in=finished).order_by("-created_at", "-pk"),
         "voted": voted_ids(request.user),
     }
     return render(request, "ideas/list.html", context)
 
 
 def idea(request, pk):
-    shown = get_object_or_404(Idea.objects.ranked(), pk=pk)
+    shown = get_object_or_404(Idea.objects.visible_to(request.user).ranked(), pk=pk)
     form = CommentForm(request.POST or None)
     if request.method == "POST":
         if not request.user.is_authenticated:
@@ -41,9 +42,10 @@ def idea(request, pk):
             comment.author, comment.idea = request.user, shown
             comment.save()
             return redirect(shown)
+    comments = shown.comments.visible_to(request.user)
     context = {
         "idea": shown,
-        "comments": shown.comments.select_related("author", "author__operator"),
+        "comments": comments.select_related("author", "author__operator"),
         "voted": voted_ids(request.user),
         "form": form,
     }
@@ -64,7 +66,7 @@ def propose(request):
 
 @require_POST
 def vote(request, pk):
-    voted_for = get_object_or_404(Idea, pk=pk)
+    voted_for = get_object_or_404(Idea.objects.visible_to(request.user), pk=pk)
     back = safe_next(request, voted_for.get_absolute_url())
     if not request.user.is_authenticated:
         # Back to the page they voted from, not to this POST-only address.

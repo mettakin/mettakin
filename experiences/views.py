@@ -26,10 +26,11 @@ def after(view_name, next_path):
 def browse(member):
     """What the side panels of a list page show: tags to browse and the ideas people want most."""
     visible = Experience.objects.visible_to(member)
+    open_ideas = Idea.objects.visible_to(member).filter(status=Idea.Status.OPEN)
     return {
         "practices": Practice.seen_in(visible)[:12],
         "phenomena": Phenomenon.seen_in(visible)[:12],
-        "top_ideas": Idea.objects.ranked().filter(status=Idea.Status.OPEN)[:3],
+        "top_ideas": open_ideas.ranked()[:3],
     }
 
 
