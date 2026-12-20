@@ -19,6 +19,7 @@ class ExperienceForm(PlainLabels, forms.ModelForm):
         required=False,
         max_length=Tag.MAX_LENGTH,
         help_text="Vipassana, zazen, metta, yoga nidra, just sitting...",
+        widget=forms.TextInput(attrs={"list": "practices"}),
     )
     phenomena_names = forms.CharField(
         label="What was it like?",

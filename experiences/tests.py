@@ -149,6 +149,40 @@ class WriteTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(Experience.objects.exists())
 
+    def test_write_suggests_existing_practices(self):
+        experience(member(), practice=Practice.named("Test practice"))
+
+        response = self.client.get(reverse("write"))
+
+        self.assertContains(response, 'list="practices"')
+        self.assertContains(response, '<option value="Test practice">')
+        self.assertContains(response, '<datalist id="practices">')
+
+    def test_community_practices_are_hidden_from_visitors(self):
+        experience(
+            member(),
+            Experience.Visibility.COMMUNITY,
+            practice=Practice.named("Test private practice"),
+        )
+
+        response = self.client.get(reverse("write"))
+        self.assertNotContains(response, "Test private practice")
+
+        self.client.force_login(member("reader"))
+        response = self.client.get(reverse("write"))
+        self.assertContains(response, '<option value="Test private practice">')
+
+    def test_edit_suggests_existing_practices(self):
+        author = member()
+        mine = experience(author)
+        experience(author, practice=Practice.named("Test practice"))
+
+        self.client.force_login(author)
+        response = self.client.get(reverse("edit", args=[mine.pk]))
+
+        self.assertContains(response, 'list="practices"')
+        self.assertContains(response, '<option value="Test practice">')
+
     def test_tags_are_created_and_reused(self):
         self.client.force_login(member())
         self.post(practice_name="Vipassana", phenomena_names="Light, fear")

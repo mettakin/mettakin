@@ -103,7 +103,12 @@ def write(request, respond_to=None):
             return after("join", request.path)
         request.session.pop(DRAFT, None)
         return redirect(form.save(author=request.user, in_response_to=parent))
-    context = {"form": form, "parent": parent, "draft": draft}
+    context = {
+        "form": form,
+        "parent": parent,
+        "draft": draft,
+        "practices": Practice.seen_in(Experience.objects.visible_to(request.user)),
+    }
     return render(request, "experiences/write.html", context)
 
 
@@ -117,7 +122,12 @@ def edit(request, pk):
     form = ExperienceForm(request.POST or None, instance=mine, initial=tags)
     if form.is_valid():
         return redirect(form.save(author=request.user, in_response_to=mine.in_response_to))
-    return render(request, "experiences/write.html", {"form": form, "editing": mine})
+    context = {
+        "form": form,
+        "editing": mine,
+        "practices": Practice.seen_in(Experience.objects.visible_to(request.user)),
+    }
+    return render(request, "experiences/write.html", context)
 
 
 @require_POST
