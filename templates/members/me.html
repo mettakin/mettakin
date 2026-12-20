@@ -18,6 +18,7 @@
     <div class="panel-head">{% include "_i.html" with name="user" %}<strong>{{ user.username }}</strong></div>
     <div class="panel-body">
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn">{% include "_i.html" with name="enter" %}sign out</button></form>
+      <p><a class="btn" href="{% url 'password_change' %}">change password</a></p>
     </div>
   </section>
   <section class="panel">

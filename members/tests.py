@@ -79,3 +79,59 @@ class MemberTests(TestCase):
         self.client.force_login(self.member)
         response = self.client.post(reverse("consent"), {"next": "https://evil.example"})
         self.assertRedirects(response, reverse("home"))
+
+    def test_password_change_keeps_member_signed_in(self):
+        self.client.force_login(self.member)
+
+        response = self.client.post(
+            "/me/password/",
+            {
+                "old_password": "test-password-123",
+                "new_password1": "new-secure-pass-456",
+                "new_password2": "new-secure-pass-456",
+            },
+        )
+
+        self.assertRedirects(response, reverse("me"))
+
+        self.member.refresh_from_db()
+        self.assertTrue(self.member.check_password("new-secure-pass-456"))
+        self.assertFalse(self.member.check_password("test-password-123"))
+
+        self.assertEqual(self.client.get(reverse("me")).status_code, 200)
+
+    def test_password_change_rejects_wrong_password(self):
+        self.client.force_login(self.member)
+        response = self.client.post(
+            reverse("password_change"),
+            {
+                "old_password": "wrong-password",
+                "new_password1": "new-secure-pass-456",
+                "new_password2": "new-secure-pass-456",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.member.refresh_from_db()
+        self.assertTrue(self.member.check_password("test-password-123"))
+
+    def test_password_change_requires_login(self):
+        response = self.client.get(reverse("password_change"))
+        self.assertRedirects(response, "/login/?next=/me/password/")
+
+    def test_password_change_invalidates_other_sessions(self):
+        other_client = self.client_class()
+        other_client.force_login(self.member)
+        self.client.force_login(self.member)
+
+        response = self.client.post(
+            reverse("password_change"),
+            {
+                "old_password": "test-password-123",
+                "new_password1": "new-secure-pass-456",
+                "new_password2": "new-secure-pass-456",
+            },
+        )
+
+        self.assertRedirects(response, reverse("me"))
+        self.assertEqual(self.client.get(reverse("me")).status_code, 200)
+        self.assertRedirects(other_client.get(reverse("me")), "/login/?next=/me/")

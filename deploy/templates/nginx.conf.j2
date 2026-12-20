@@ -63,7 +63,7 @@ server {
     }
 {% endif %}
 
-    location ~ ^/(join|login|admin/login)/$ {
+    location ~ ^/(join|login|admin/login|me/password)/$ {
         limit_req zone=mettakin_auth burst=10 nodelay;
         include proxy_params;
         proxy_pass http://unix:/run/mettakin/gunicorn.sock;
