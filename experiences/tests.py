@@ -359,3 +359,95 @@ class HomePageTests(TestCase):
             content.index("Test experience B"),
             content.index("Test experience A"),
         )
+
+
+class MembersOnlyNonInterferenceTests(TestCase):
+    def test_members_only_stories_do_not_change_any_signed_out_page(self):
+        import re
+
+        from ideas.models import Idea
+
+        author = member("public-author")
+        other = member("community-author")
+
+        shared_practice = Practice.named("Sitting quietly")
+        shared_phenomenon = Phenomenon.named("Warmth")
+
+        first = experience(
+            author,
+            title="Public first story",
+            body="First public body.",
+            practice=shared_practice,
+        )
+        first.phenomena.add(shared_phenomenon)
+
+        second = experience(
+            author,
+            title="Public second story",
+            body="Second public body.",
+        )
+
+        idea = Idea.objects.create(
+            author=author,
+            title="Public idea",
+            body="An idea visible to everyone.",
+        )
+
+        pages = [
+            reverse("home"),
+            first.get_absolute_url(),
+            second.get_absolute_url(),
+            shared_practice.get_absolute_url(),
+            shared_phenomenon.get_absolute_url(),
+            reverse("ideas"),
+            reverse("idea", args=[idea.pk]),
+            "/llms.txt",
+            "/robots.txt",
+        ]
+
+        csrf_re = re.compile(rb'name="csrfmiddlewaretoken" value="[^"]+"')
+
+        def snapshot(url):
+            resp = self.client.get(url)
+            body = csrf_re.sub(b'name="csrfmiddlewaretoken" value="CSRF"', resp.content)
+            return (resp.status_code, body)
+
+        before = {url: snapshot(url) for url in pages}
+
+        # Add members-only stories by another member:
+        # 1) an answer to the first public story sharing its practice and
+        #    phenomenon, plus a new phenomenon of its own;
+        # 2) a hidden story that the second public story responds to.
+        hidden_phenomenon = Phenomenon.named("Secret shimmer")
+        hidden_reply = experience(
+            other,
+            visibility=Experience.Visibility.COMMUNITY,
+            title="Hidden members-only reply",
+            body="Only members should ever see this reply.",
+            practice=shared_practice,
+            in_response_to=first,
+        )
+        hidden_reply.phenomena.add(shared_phenomenon, hidden_phenomenon)
+
+        hidden_parent = experience(
+            other,
+            visibility=Experience.Visibility.COMMUNITY,
+            title="Hidden members-only parent",
+            body="Only members should ever see this parent.",
+        )
+        second.in_response_to = hidden_parent
+        second.save(update_fields=["in_response_to"])
+
+        for url in pages:
+            with self.subTest(url=url):
+                self.assertEqual(
+                    snapshot(url),
+                    before[url],
+                    f"Signed-out response for {url} changed after adding members-only stories",
+                )
+
+        # A phenomenon used only by hidden stories must not leak them either.
+        phen_resp = self.client.get(hidden_phenomenon.get_absolute_url())
+        self.assertNotContains(
+            phen_resp, "Hidden members-only reply", status_code=phen_resp.status_code
+        )
