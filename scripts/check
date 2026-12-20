@@ -1,0 +1,23 @@
+#!/bin/sh
+# Every check a pull request has to pass, the same here and in CI.
+# Run it with: podman compose run --rm web scripts/check
+set -eu
+
+step() { printf '\n== %s\n' "$1"; }
+
+step "Style: ruff format . fixes it"
+ruff format --check .
+
+step "Lint"
+ruff check .
+
+step "Migrations match the models"
+python manage.py makemigrations --check --dry-run
+
+step "Tests, in random order, and no use of what Python or Django will remove"
+# The EMAIL_ settings still have to move to MAILERS. Until then, that one warning passes.
+PYTHONWARNINGS="error::DeprecationWarning,error::PendingDeprecationWarning,ignore:The EMAIL_" \
+    coverage run manage.py test --shuffle
+
+step "Tests reach enough of the code"
+coverage report

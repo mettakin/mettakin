@@ -32,8 +32,9 @@ def notify(subject, body):
         return
     try:
         send_mail(subject, body, None, [settings.ALERT_EMAIL])
-    except Exception as error:
-        print(f"Could not email the steward: {type(error).__name__}", file=sys.stderr)
+    except Exception as error:  # noqa: BLE001 (see above: it never raises)
+        # Not a log call, which could end up back in this module.
+        print(f"Could not email the steward: {type(error).__name__}", file=sys.stderr)  # noqa: T201
 
 
 class AlertHandler(logging.Handler):

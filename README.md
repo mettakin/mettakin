@@ -39,12 +39,13 @@ Once the first startup finishes, load some demo data from a second terminal:
 podman compose run --rm web python manage.py demo
 ```
 
-Before you open a pull request, run the tests and the style check in a second terminal:
+Before you open a pull request, run every check in a second terminal. They're the same ones GitHub runs:
 
 ```sh
-podman compose run --rm web python manage.py test
-podman compose run --rm web sh -c "ruff check . && ruff format --check ."
+podman compose run --rm web scripts/check
 ```
+
+`coverage: not found`? Your copy is from before we used it. Run `podman compose build` once.
 
 Changed a model? Run `podman compose run --rm web python manage.py makemigrations`, then restart.
 

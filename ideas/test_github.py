@@ -58,7 +58,7 @@ class SendToBuildersTests(TestCase):
         sent = json.loads(urlopen.call_args.args[0].data)
         for text in [sent["title"], sent["body"]]:
             self.assertNotRegex(text, r"[@#]\w")
-        self.assertIn("@​someone", sent["body"])
+        self.assertIn("@\u200bsomeone", sent["body"])
 
     def test_an_idea_already_sent_is_skipped(self):
         Idea.objects.filter(pk=self.idea.pk).update(issue_url=ISSUE)

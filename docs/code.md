@@ -23,7 +23,7 @@ Every dependency is code we didn't write, can't fully see, and have to keep upda
 - If not, a new dependency needs an issue that says why before any code is written. It has to be well known, maintained and small.
 - No JavaScript framework. Server-rendered HTML, HTMX and plain CSS.
 - Link static files with `{% static %}`, never a hand-written path. In production their names carry a content hash and browsers cache them for a year, so a fixed path would serve stale CSS.
-- The one development tool is `ruff`, for formatting and linting.
+- Two development tools: `ruff` for formatting and linting, `coverage` to see which code the tests never reach. Neither runs on the server.
 
 ## Python and Django
 
@@ -45,7 +45,8 @@ Every dependency is code we didn't write, can't fully see, and have to keep upda
 - A bug gets a failing test first, then the fix.
 - Test what the code does, not how it does it.
 - No network in tests. Replace outside services with a fake that returns recorded responses.
-- The automated checks (CI) must pass. A red check means no merge, without exception. CI also scans the history for leaked secrets.
+- `scripts/check` runs every check: style, lint, migrations, tests and coverage. Run it before you open a pull request. GitHub runs the same one, and also scans the history for leaked secrets. A red check means no merge, without exception.
+- The checks only get stricter. Coverage may go up, never down. Need to ignore a lint rule? Do it on that one line, name the rule and say why: `# noqa: T201 (why)`. Changing the checks themselves is its own pull request.
 - To catch style errors and secrets before they leave your machine, run `git config core.hooksPath scripts/hooks` once in your clone. Optional, needs `ruff` and [gitleaks](https://github.com/gitleaks/gitleaks).
 
 ## Errors and security

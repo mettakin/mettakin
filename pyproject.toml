@@ -10,7 +10,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["ruff"]
+dev = ["coverage", "ruff"]
 server = ["gunicorn>=26.2"]
 
 [tool.ruff]
@@ -18,8 +18,50 @@ line-length = 100
 extend-exclude = ["*/migrations/*"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "DJ", "S"]
+select = [
+    "A",     # names that hide Python's own
+    "B",     # likely bugs
+    "BLE",   # catching every exception
+    "C4",    # clumsy lists and dicts
+    "C90",   # functions with too many branches
+    "DJ",    # Django
+    "DTZ",   # dates without a time zone
+    "E", "F", "W",
+    "ERA",   # commented-out code
+    "FURB", "SIM", "UP", # older or longer ways to say the same thing
+    "G", "LOG", # logging
+    "I",     # import order
+    "N",     # naming
+    "PERF",  # slow loops
+    "PGH",   # ignoring a rule without naming it
+    "PIE", "PL", "RET", "TRY",
+    "PTH",   # pathlib over os.path
+    "RUF",
+    "S",     # security
+    "SLF",   # using another class's private parts
+    "T10", "T20", # leftover breakpoints and prints
+    "TID",   # tidy imports
+]
+ignore = [
+    "PLR0911", # returning early is fine
+    "RUF012",  # Django's own style for Meta and forms
+    "TRY003",  # an exception may say what went wrong
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 12 # what the /mcp endpoint needs today. It may only go down.
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests.py" = ["S"]
-"**/test_*.py" = ["S"]
+"**/tests.py" = ["PLR2004", "S"]
+"**/test_*.py" = ["PLR2004", "S"]
+
+[tool.coverage.run]
+branch = true
+source = ["."]
+omit = ["*/migrations/*", "*/tests.py", "*/test_*.py", "mettakin/wsgi.py"]
+
+[tool.coverage.report]
+# It may only go up.
+fail_under = 97
+show_missing = true
+skip_covered = true

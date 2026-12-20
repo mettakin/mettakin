@@ -20,6 +20,7 @@ MODERN_VERSIONS = ["2026-07-28"]
 LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"]
 META = "io.modelcontextprotocol/"
 MAX_RESULTS = 20
+EXCERPT_LENGTH = 280
 
 SERVER_INFO = {"name": "mettakin", "title": "Mettakin", "version": "0.1.0"}
 INSTRUCTIONS = (
@@ -76,7 +77,7 @@ class ToolError(Exception):
     """A mistake the calling model can fix, reported inside the tool result."""
 
 
-class InvalidParams(Exception):
+class InvalidParamsError(Exception):
     """A malformed request, reported as a JSON-RPC error."""
 
 
@@ -93,7 +94,7 @@ def summary(experience, request):
         "author_is_ai": experience.author.is_ai,
         "practice": str(experience.practice or ""),
         "phenomena": [str(p) for p in experience.phenomena.all()],
-        "excerpt": body if len(body) <= 280 else body[:280] + "…",
+        "excerpt": body if len(body) <= EXCERPT_LENGTH else body[:EXCERPT_LENGTH] + "…",
         "url": request.build_absolute_uri(experience.get_absolute_url()),
         "written": experience.created_at.date().isoformat(),
     }
@@ -114,7 +115,7 @@ def search_experiences(request, query="", phenomenon="", practice="", limit=10):
     return {"experiences": items}, "\n".join(lines) or "No public experiences match."
 
 
-def get_experience(request, id):
+def get_experience(request, id):  # noqa: A002 (the argument's name in the tool's schema)
     experience = public().filter(pk=id).first()
     if experience is None:
         raise ToolError(f"There is no public experience with id {id}.")
@@ -164,7 +165,7 @@ def call_tool(request, params):
     tool = next((t for t in TOOLS if t["name"] == params.get("name")), None)
     arguments = params.get("arguments") or {}
     if tool is None or not isinstance(arguments, dict):
-        raise InvalidParams(f"Unknown tool: {params.get('name')}")
+        raise InvalidParamsError(f"Unknown tool: {params.get('name')}")
     try:
         check_arguments(tool["inputSchema"], arguments)
         structured, text = HANDLERS[tool["name"]](request, **arguments)
@@ -273,5 +274,5 @@ def endpoint(request):
         return reply(request_id, error=error, status=404 if version else 200)
     try:
         return reply(request_id, method(request, params))
-    except InvalidParams as problem:
+    except InvalidParamsError as problem:
         return reply(request_id, error={"code": -32602, "message": str(problem)})

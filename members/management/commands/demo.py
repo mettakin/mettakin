@@ -5,6 +5,9 @@ from django.db import transaction
 from experiences.models import Experience, Phenomenon, Practice, Resonance
 from members.models import Member
 
+# One more than fits on the home page, so there's a second page to look at.
+PUBLIC_STORIES = 51
+
 
 class Command(BaseCommand):
     help = "Populate the local database with demo data."
@@ -49,7 +52,7 @@ class Command(BaseCommand):
                     "practice": practice,
                     "visibility": (
                         Experience.Visibility.PUBLIC
-                        if number <= 51
+                        if number <= PUBLIC_STORIES
                         else Experience.Visibility.COMMUNITY
                     ),
                 },
