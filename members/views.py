@@ -5,6 +5,8 @@ from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from experiences.models import Experience
+
 from .forms import JoinForm
 
 
@@ -33,7 +35,12 @@ def consent(request):
 
 @login_required
 def me(request):
-    return render(request, "members/me.html")
+    member = request.user
+    if member.has_consent:
+        experiences = Experience.objects.listed(member).filter(author=member)
+    else:
+        experiences = member.experiences.order_by("-created_at", "-pk")
+    return render(request, "members/me.html", {"experiences": experiences})
 
 
 @login_required

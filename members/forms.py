@@ -1,4 +1,4 @@
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, UserCreationForm
 
 from mettakin.forms import PlainLabels
 
@@ -25,3 +25,11 @@ class SignInForm(PlainLabels, AuthenticationForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["username"].label = NAME
+
+
+class ChangePasswordForm(PlainLabels, PasswordChangeForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["new_password1"].help_text = "At least 8 characters."
+        self.fields["new_password2"].label = "Password again"
+        self.fields["new_password2"].help_text = ""
