@@ -33,7 +33,7 @@ podman compose up
 
 Then open http://localhost:8000.
 
-To populate the local database with demo data:
+Once the first startup finishes, load some demo data from a second terminal:
 
 ```sh
 podman compose run --rm web python manage.py demo
