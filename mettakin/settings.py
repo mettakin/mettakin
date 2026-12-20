@@ -117,8 +117,11 @@ CSRF_COOKIE_SECURE = not DEBUG
 # Server errors reach the steward by email, without member content. Off when unset.
 ALERT_EMAIL = env("ALERT_EMAIL", "")
 EMAIL_HOST = env("EMAIL_HOST", "")
-EMAIL_PORT = int(env("EMAIL_PORT", "465"))
-EMAIL_USE_SSL = True
+# 587 with STARTTLS: Hetzner blocks outgoing 465 on new servers.
+SMTPS_PORT = 465
+EMAIL_PORT = int(env("EMAIL_PORT", "587"))
+EMAIL_USE_SSL = EMAIL_PORT == SMTPS_PORT
+EMAIL_USE_TLS = not EMAIL_USE_SSL
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
 EMAIL_TIMEOUT = 10

@@ -44,6 +44,8 @@ Server errors and account deletions are emailed to `admin_email`, with no member
 ansible-vault edit vault.yml   # add: vault_email_password: ...
 ```
 
+It sends on port 587 with STARTTLS, because Hetzner blocks outgoing 465 on new servers. A mail server that only takes 465 needs `EMAIL_PORT=465` in the env.
+
 ## Ideas to GitHub
 
 The admin action "Send to builders" opens an issue per idea, and a webhook marks the idea shipped when the issue closes as completed. Design: [spec](../docs/specs/ideas-to-github.md). Skip this and the rest works as before.

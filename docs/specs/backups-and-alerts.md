@@ -82,7 +82,7 @@ Instead, a small logging handler of our own on `django.request`, level `ERROR`, 
 - **Rate limit:** one email per exception type and view every 10 minutes, so an outage doesn't send thousands of emails from inside requests.
 - **Never:** 404 emails, and nothing from `django.security` (like `DisallowedHost`). nginx already answers unknown hosts before Django sees them.
 
-Sent through the seohost mailbox: port 465 with SSL, `EMAIL_TIMEOUT = 10`, from `hello@mettakin.com` so SPF and DKIM line up. Without the email settings, alerts are off and the site works as before.
+Sent through the seohost mailbox: port 587 with STARTTLS (Hetzner blocks outgoing 465 on new servers; `EMAIL_PORT=465` switches to SSL), `EMAIL_TIMEOUT = 10`, from `hello@mettakin.com` so SPF and DKIM line up. Without the email settings, alerts are off and the site works as before.
 
 ### Downtime
 
