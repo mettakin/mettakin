@@ -10,6 +10,7 @@ dependencies = [
 ]
 
 [dependency-groups]
+browser = ["axe-playwright-python", "playwright"]
 dev = ["coverage", "ruff"]
 server = ["gunicorn>=26.2"]
 
@@ -58,7 +59,7 @@ max-complexity = 12 # what the /mcp endpoint needs today. It may only go down.
 [tool.coverage.run]
 branch = true
 source = ["."]
-omit = ["*/migrations/*", "*/tests.py", "*/test_*.py", "mettakin/wsgi.py"]
+omit = ["*/migrations/*", "*/tests.py", "*/test_*.py", "browser/*", "mettakin/wsgi.py"]
 
 [tool.coverage.report]
 # It may only go up.

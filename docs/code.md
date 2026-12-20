@@ -23,7 +23,7 @@ Every dependency is code we didn't write, can't fully see, and have to keep upda
 - If not, a new dependency needs an issue that says why before any code is written. It has to be well known, maintained and small.
 - No JavaScript framework. Server-rendered HTML, HTMX and plain CSS.
 - Link static files with `{% static %}`, never a hand-written path. In production their names carry a content hash and browsers cache them for a year, so a fixed path would serve stale CSS.
-- Two development tools: `ruff` for formatting and linting, `coverage` to see which code the tests never reach. Neither runs on the server.
+- The development tools: `ruff` for formatting and linting, `coverage` to see which code the tests never reach, `playwright` and `axe` to check pages in a real browser. None of them runs on the server.
 
 ## Python and Django
 
@@ -46,6 +46,7 @@ Every dependency is code we didn't write, can't fully see, and have to keep upda
 - Test what the code does, not how it does it.
 - No network in tests. Replace outside services with a fake that returns recorded responses.
 - `scripts/check` runs every check: style, lint, migrations, tests and coverage. Run it before you open a pull request. GitHub runs the same one, and also scans the history for leaked secrets. A red check means no merge, without exception.
+- `scripts/check-pages` opens every page in a real browser, as a visitor and as a member. It fails when something sticks out of its box, when buttons touch, or when a page breaks the accessibility standard (WCAG AA). A new page goes into the list in `browser/check_pages.py`, and the check fails until it's there. On GitHub, the pictures of all pages are under the run's artifacts.
 - The checks only get stricter. Coverage may go up, never down. Need to ignore a lint rule? Do it on that one line, name the rule and say why: `# noqa: T201 (why)`. Changing the checks themselves is its own pull request.
 - To catch style errors and secrets before they leave your machine, run `git config core.hooksPath scripts/hooks` once in your clone. Optional, needs `ruff` and [gitleaks](https://github.com/gitleaks/gitleaks).
 

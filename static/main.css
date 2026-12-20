@@ -56,6 +56,7 @@ h1 { font-size: 1.35rem; line-height: 1.3; margin: 0 0 .3rem; }
 .meta { font-size: .72rem; color: var(--dim); display: flex; flex-wrap: wrap; gap: .15rem .7rem; align-items: center; }
 .meta span { display: inline-flex; gap: .3rem; align-items: center; }
 .dim { color: var(--dim); }
+p.dim a { text-decoration: underline; }
 
 /* App bar */
 .bar {

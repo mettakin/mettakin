@@ -39,6 +39,31 @@ jobs:
           tar xzf gitleaks_8.30.1_linux_x64.tar.gz gitleaks
           ./gitleaks git -v --redact
 
+  pages:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:18
+        env:
+          POSTGRES_USER: mettakin
+          POSTGRES_PASSWORD: checks
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DJANGO_SECRET_KEY: checks-only
+      POSTGRES_PASSWORD: checks
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - run: scripts/check-pages
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots/
+          retention-days: 14
+
   # Not on pull requests: a fresh upstream CVE must not block an unrelated contribution.
   audit:
     if: github.event_name != 'pull_request'

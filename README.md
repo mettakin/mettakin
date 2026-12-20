@@ -45,6 +45,12 @@ Before you open a pull request, run every check in a second terminal. They're th
 podman compose run --rm web scripts/check
 ```
 
+Did you change how something looks? This one opens every page in a real browser, at phone and desktop width. It also leaves a picture of each page in `screenshots/`, ready for your pull request. It takes a few minutes, because it first gets the browser:
+
+```sh
+podman compose run --rm web scripts/check-pages
+```
+
 `coverage: not found`? Your copy is from before we used it. Run `podman compose build` once.
 
 Changed a model? Run `podman compose run --rm web python manage.py makemigrations`, then restart.

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Opens every page in a real browser, checks it, and leaves a picture of each in screenshots/.
+# Run it with: podman compose run --rm web scripts/check-pages
+set -eu
+
+uv sync -q --locked --group browser
+
+# In a container the browser also needs its system libraries, and only root can add them.
+deps=
+if [ "$(id -u)" = 0 ]; then
+    deps=--with-deps
+    # Playwright needs this one before it can install the others.
+    apt-get update -qq
+    apt-get install -qq -y libatomic1 >/dev/null
+fi
+uv run --group browser playwright install --only-shell $deps chromium
+
+mkdir -p screenshots
+SCREENSHOTS=screenshots \
+    uv run --group browser python manage.py test browser --pattern "check_*.py"
