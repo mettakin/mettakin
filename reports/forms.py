@@ -11,7 +11,7 @@ class ReportForm(PlainLabels, forms.ModelForm):
         fields = ["reason", "words", "name", "email"]
         labels = {
             "reason": "What's wrong with it?",
-            "words": "What in it do you mean? (if you like)",
+            "words": "What in it, and why? (if you like)",
             "name": "Your name (if you like)",
             "email": "Your email, only if you want to hear what we decide",
         }

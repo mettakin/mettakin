@@ -54,7 +54,7 @@ The cost: something bad can stay up for a night. [#3](https://github.com/mettaki
 
 A hidden post is gone for everyone except its writer and the steward, as if it had never been there. The writer still sees it, marked as hidden, with the reason and the date. They can edit it and ask for another look. It comes back only when the steward says so.
 
-The steward writes the reason for the writer to read. It says which point of the list it's about, and what in the post it means. Under it, every time: where to write if we got it wrong or the post has changed, and that they can also take it to a court.
+The steward writes the reason for the writer to read. It says which point of the list it's about, and what in the post it means. Under it, every time: where to write if we got it wrong or the post has changed, and that they can also take it to a court. The reason is in the steward's own words and never quotes a report, so the writer can't guess who sent it.
 
 In the admin, the steward types the reason into "Hide it, because", and that alone hides the post. Emptying it brings the post back. There's no separate switch, so nobody can hide something without saying why.
 
@@ -71,7 +71,7 @@ The report's words, name and email are erased. Only the post, the reason picked,
 - **Worth protecting:** who reported, members-only posts, and a writer's right not to be silenced.
 - **Untrusted input:** the form, open to everyone. It gets the same limit on attempts as signing in, and its text is only ever shown in the admin, escaped.
 - **What could leak:** a hidden post through a side door, like a count, a suggestion, the sitemap or `/mcp`. Hiding goes into the same filter as visibility, not next to it. A report form for a post someone can't see gives the same 404 as one that doesn't exist.
-- **Emails:** the steward's email holds a number and a link, never the post or the report. At most one every ten minutes, so a flood of reports doesn't become a flood of emails. The confirmation has fixed words, so nobody can send their own text to a stranger through us.
+- **Emails:** the steward's email holds a number and a link, never the post or the report. At most one every ten minutes, so a flood of reports doesn't become a flood of emails. The confirmation has fixed words, so nobody can send their own text to a stranger through us, and an address gets at most one a day, so nobody can fill a stranger's mailbox with ours.
 - **Worst realistic outcome:** a hidden post with someone's address in it still shows up somewhere. The test from [#67](https://github.com/mettakin/mettakin/issues/67) should check hidden posts too.
 - **If someone's life or safety is in danger,** we tell the police where we have to (article 18).
 
@@ -101,9 +101,12 @@ The report's words, name and email are erased. Only the post, the reason picked,
 How it turned out:
 
 - The report form is `/report/<story|idea|comment>/<number>/`, behind the same nginx limit as signing in. The "report" link shows to everyone but the writer.
-- The steward decides on the report in the admin ("hidden" or "kept up"), and hides the post on the post's own admin page. Picking "hidden" for a post that isn't hidden yet shows a warning. Saving a decision erases the words, the name and the email, and sends the sender our fixed words about it if they left an address.
+- The steward decides on the report in the admin ("hidden" or "kept up"), and hides the post on the post's own admin page. "Hidden" can't be saved while the post is still up, so nobody is told something untrue. Saving a decision erases the words, the name and the email, and sends the sender our fixed words about it if they left an address, with where to write if we got it wrong. A decision is final.
+- Reports nobody has decided on yet keep their words, name and email until they're decided. The steward reads them within two days.
 - The report's admin page lists the earlier reports about the same post.
-- The ten-minute email limit counts per server process, so with several running the steward can get one email from each.
+- Both email limits count reports in the database, so they hold across server processes and restarts.
+- A team review before merging found that a reporter could be told "we hid the post" while it was still up, and that the confirmation could be sent to any address over and over. Both are fixed and tested.
+- Still open: the writer isn't emailed when a post is hidden, only told when they open it (article 17 asks for the reasons by the time it's hidden). nginx counts attempts per IPv6 address, not per network, so someone with many addresses gets more tries.
 - Asking for another look is an email to hello@mettakin.com, as the hidden note says. No form for it yet.
 
 **The page:** not built yet, [#77](https://github.com/mettakin/mettakin/issues/77).

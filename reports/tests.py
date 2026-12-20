@@ -1,11 +1,14 @@
+from datetime import timedelta
+
 from django.core import mail
-from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from experiences.models import Experience
 from experiences.tests import experience, member
 from ideas.models import Comment, Idea
+from members.models import Member
 
 from .models import Report
 
@@ -20,7 +23,6 @@ def report_url(kind, post):
 @override_settings(ALERT_EMAIL=STEWARD)
 class ReportTests(TestCase):
     def setUp(self):
-        cache.clear()
         self.writer = member("writer")
         self.story = experience(self.writer, title="Test story")
 
@@ -51,6 +53,8 @@ class ReportTests(TestCase):
         self.client.force_login(member("reporter"))
         self.send(report_url("story", self.story))
         self.assertNotIn("reporter", str(Report.objects.values().get()))
+        related = {field.related_model for field in Report._meta.get_fields()}  # noqa: SLF001
+        self.assertNotIn(Member, related)
 
     def test_ten_reports_hide_nothing_and_send_one_email(self):
         for n in range(10):
@@ -60,6 +64,21 @@ class ReportTests(TestCase):
         self.assertEqual(self.story.hidden_reason, "")
         self.assertContains(self.client.get(self.story.get_absolute_url()), "Test story")
         self.assertEqual(len(mail.outbox), 1)
+
+    def test_the_steward_hears_again_after_a_quiet_while(self):
+        self.send(report_url("story", self.story))
+        Report.objects.update(created_at=timezone.now() - timedelta(minutes=11))
+        self.send(report_url("story", self.story))
+        self.assertEqual(len(mail.outbox), 2)
+
+    def test_one_confirmation_a_day_per_address_so_nobody_can_flood_a_stranger(self):
+        for address in ("test-stranger@example.com", "Test-Stranger@example.com"):
+            self.send(report_url("story", self.story), email=address)
+        to_stranger = [m for m in mail.outbox if m.to != [STEWARD]]
+        self.assertEqual(len(to_stranger), 1)
+        Report.objects.update(created_at=timezone.now() - timedelta(days=2))
+        self.send(report_url("story", self.story), email="test-stranger@example.com")
+        self.assertEqual(len([m for m in mail.outbox if m.to != [STEWARD]]), 2)
 
     def test_nobody_reports_what_they_cannot_read(self):
         community = experience(self.writer, Experience.Visibility.COMMUNITY, title="Test community")
@@ -85,6 +104,13 @@ class ReportTests(TestCase):
         )
         self.assertEqual(self.send(report_url("comment", hidden)).status_code, 404)
 
+    def test_a_comment_under_a_hidden_idea_cannot_be_reported(self):
+        idea = Idea.objects.create(
+            author=self.writer, title="Test idea", body="Test.", hidden_reason="Test reason."
+        )
+        comment = Comment.objects.create(idea=idea, author=member("other"), body="Test comment.")
+        self.assertEqual(self.client.get(report_url("comment", comment)).status_code, 404)
+
     def test_the_report_link_shows_to_everyone_but_the_writer(self):
         url = report_url("story", self.story)
         self.assertContains(self.client.get(self.story.get_absolute_url()), url)
@@ -99,7 +125,6 @@ class ReportTests(TestCase):
 @override_settings(ALERT_EMAIL=STEWARD)
 class DecisionTests(TestCase):
     def setUp(self):
-        cache.clear()
         steward = member("steward", is_staff=True, is_superuser=True)
         self.client.force_login(steward)
         self.story = experience(member("writer"), title="Test story")
@@ -113,7 +138,9 @@ class DecisionTests(TestCase):
         self.url = reverse("admin:reports_report_change", args=[self.report.pk])
 
     def decide(self, decision):
-        return self.client.post(self.url, {"decision": decision})
+        # The email goes out once the save is committed.
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.post(self.url, {"decision": decision})
 
     def test_a_decision_erases_what_the_sender_wrote_and_tells_them(self):
         self.decide(Report.Decision.KEPT)
@@ -124,20 +151,35 @@ class DecisionTests(TestCase):
         [email] = mail.outbox
         self.assertEqual(email.to, ["test-reporter@example.com"])
         self.assertIn("kept the post up", email.body)
+        self.assertIn("reply to this email", email.body)
         self.assertNotIn(WORDS, email.body)
 
-    def test_hiding_is_done_on_the_post_and_the_steward_is_reminded(self):
+    def test_nobody_is_told_a_post_is_hidden_while_it_is_still_up(self):
         response = self.decide(Report.Decision.HIDDEN)
-        self.assertContains(self.client.get(response.url), "isn&#x27;t hidden yet")
-        self.story.refresh_from_db()
-        self.assertEqual(self.story.hidden_reason, "")
+        self.assertContains(response, "isn&#x27;t hidden yet")
+        self.report.refresh_from_db()
+        self.assertEqual((self.report.decision, self.report.words), ("", WORDS))
+        self.assertEqual(mail.outbox, [])
+        self.story.hidden_reason = "Test reason."
+        self.story.save()
+        self.decide(Report.Decision.HIDDEN)
+        [email] = mail.outbox
+        self.assertIn("we hid the post", email.body)
+
+    def test_a_decision_is_final(self):
+        self.decide(Report.Decision.KEPT)
+        self.story.hidden_reason = "Test reason."
+        self.story.save()
+        self.decide(Report.Decision.HIDDEN)
+        self.report.refresh_from_db()
+        self.assertEqual(self.report.decision, Report.Decision.KEPT)
+        self.assertEqual(len(mail.outbox), 1)
 
     def test_the_steward_sees_earlier_reports_about_the_same_post(self):
         self.decide(Report.Decision.KEPT)
         later = Report.objects.create(experience=self.story, reason=Report.Reason.ATTACK)
         page = self.client.get(reverse("admin:reports_report_change", args=[later.pk]))
-        self.assertContains(page, "spam or advertising")
-        self.assertContains(page, "kept")
+        self.assertContains(page, "spam or advertising., kept</li>")
         self.assertContains(page, self.story.get_absolute_url())
 
     def test_the_steward_reads_reports_about_comments(self):

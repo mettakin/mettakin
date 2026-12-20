@@ -12,6 +12,7 @@
       <form method="post" class="form">
         {% csrf_token %}
         {{ form.as_div }}
+        <p class="dim">By sending this, you say you believe it's true.</p>
         <button class="btn primary big">{% include "_i.html" with name="enter" %}send the report</button>
       </form>
     </div>
@@ -25,7 +26,7 @@
   </section>
   <section class="panel">
     <div class="panel-head">{% include "_i.html" with name="heart" %}<strong>worried about the writer?</strong></div>
-    <div class="panel-body"><p class="dim">A report won't reach them. The helplines below are there for anyone, for them and for you.</p></div>
+    <div class="panel-body"><p class="dim">Worrying about someone isn't a reason to report them. A report goes to the steward, not to them. If they seem to be in pain, the helplines below are there for them, and for you.</p></div>
   </section>
   {% include "_care.html" %}
 {% endblock %}
