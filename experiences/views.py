@@ -8,6 +8,7 @@ from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 
 from ideas.models import Idea
+from mettakin.alerts import notify
 
 from .forms import ExperienceForm
 from .models import Experience, Phenomenon, Practice, Resonance
@@ -103,7 +104,12 @@ def write(request, respond_to=None):
             request.session.set_expiry(DRAFT_SECONDS)
             return after("join", request.path)
         request.session.pop(DRAFT, None)
-        return redirect(form.save(author=request.user, in_response_to=parent))
+        published = form.save(author=request.user, in_response_to=parent)
+        link = request.build_absolute_uri(
+            reverse("admin:experiences_experience_change", args=[published.pk])
+        )
+        notify("A new story", f"Story {published.pk}: {link}")
+        return redirect(published)
     context = {
         "form": form,
         "parent": parent,

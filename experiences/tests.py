@@ -2,7 +2,8 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.conf import settings
-from django.test import TestCase
+from django.core import mail
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -71,6 +72,57 @@ class WriteTests(TestCase):
     def post(self, **fields):
         data = {"title": "Test title", "body": "Test body.", "visibility": "public"} | fields
         return self.client.post(reverse("write"), data)
+
+    @override_settings(ALERT_EMAIL="test-steward@example.com")
+    def test_new_stories_notify_the_steward(self):
+        author = member()
+        self.client.force_login(author)
+
+        for count, visibility in enumerate(("public", "community"), start=1):
+            title = f"Test story {count}"
+            self.post(title=title, visibility=visibility)
+            story = Experience.objects.get(title=title)
+
+            self.assertEqual(len(mail.outbox), count)
+            message = mail.outbox[-1]
+            self.assertEqual(message.subject, "A new story")
+            self.assertEqual(message.to, ["test-steward@example.com"])
+            self.assertIn(
+                reverse("admin:experiences_experience_change", args=[story.pk]),
+                message.body,
+            )
+
+            content = message.subject + message.body
+            self.assertNotIn(story.title, content)
+            self.assertNotIn(story.body, content)
+            self.assertNotIn(author.username, content)
+            self.assertNotIn(story.get_absolute_url(), content)
+
+    @override_settings(ALERT_EMAIL="test-steward@example.com")
+    def test_edit_does_not_notify_the_steward(self):
+        author = member()
+        story = experience(author)
+        self.client.force_login(author)
+
+        self.client.post(
+            reverse("edit", args=[story.pk]),
+            {"title": "Test edited", "body": "Test body.", "visibility": "public"},
+        )
+
+        story.refresh_from_db()
+        self.assertEqual(story.title, "Test edited")
+        self.assertEqual(len(mail.outbox), 0)
+
+    @override_settings(ALERT_EMAIL="test-steward@example.com")
+    def test_story_is_published_when_email_fails(self):
+        self.client.force_login(member())
+
+        with patch("mettakin.alerts.send_mail", side_effect=OSError("Test email failure")) as send:
+            response = self.post()
+
+        send.assert_called_once()
+        story = Experience.objects.get()
+        self.assertRedirects(response, story.get_absolute_url())
 
     def test_visitors_write_first_and_join_after(self):
         self.assertEqual(self.client.get(reverse("write")).status_code, 200)
