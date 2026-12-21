@@ -11,6 +11,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from experiences.models import Experience, Phenomenon, Practice, Resonance
+from ideas.models import Comment, Idea
 
 from .models import Member
 
@@ -95,6 +96,27 @@ class MemberTests(TestCase):
         self.client.force_login(self.member)
         data = json.loads(self.client.get(reverse("export")).content)
         self.assertEqual(data["experiences"][0]["title"], "Test export")
+
+    def test_export_holds_ideas_and_comments_and_nothing_others_wrote(self):
+        other = Member.objects.create_user("test-other")
+        Idea.objects.create(author=self.member, title="Test idea", body="Test idea body.")
+        theirs = Idea.objects.create(
+            author=other, title="Test secret", body="Test.", hidden_reason="Test reason."
+        )
+        Comment.objects.create(idea=theirs, author=other, body="Test not mine.")
+        Comment.objects.create(
+            idea=theirs, author=self.member, body="Test comment.", hidden_reason="Test why."
+        )
+        self.client.force_login(self.member)
+        response = self.client.get(reverse("export"))
+        data = json.loads(response.content)
+        self.assertEqual([i["body"] for i in data["ideas"]], ["Test idea body."])
+        self.assertEqual(
+            [(c["body"], c["idea"], c["hidden_reason"]) for c in data["comments"]],
+            [("Test comment.", theirs.pk, "Test why.")],
+        )
+        # The idea was hidden after they commented on it, so its title isn't theirs to read.
+        self.assertNotContains(response, "Test secret")
 
     def test_delete_removes_member_and_their_experiences(self):
         Experience.objects.create(
