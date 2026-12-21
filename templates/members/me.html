@@ -3,6 +3,7 @@
 {% block title %}{{ user.username }} · Mettakin{% endblock %}
 
 {% block main %}
+  {% include "members/_messages.html" %}
   <section class="panel">
     <div class="panel-head">{% include "_i.html" with name="user" %}<strong>your experiences</strong></div>
     {% for experience in experiences %}

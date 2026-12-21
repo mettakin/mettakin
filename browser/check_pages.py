@@ -16,6 +16,7 @@ from playwright.sync_api import sync_playwright
 from experiences.models import Phenomenon, Practice, Resonance
 from experiences.tests import experience, member
 from ideas.models import Comment, Idea
+from members.models import Member
 
 # Playwright runs its own event loop, and Django then refuses database calls from the test.
 os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"
@@ -102,7 +103,7 @@ class PageTests(StaticLiveServerTestCase):
         reason = "Test reason. " + "Testword" * 20
         hidden = experience(self.member, title="Test hidden", hidden_reason=reason)
         Comment.objects.create(
-            idea=idea, author=self.member, body="Test hidden comment.", hidden_reason=reason
+            idea=idea, author=self.member, body="Testword" * 20, hidden_reason=reason
         )
 
         public = {
@@ -143,6 +144,8 @@ class PageTests(StaticLiveServerTestCase):
             for name, path in pages.items():
                 for width in widths:
                     page.set_viewport_size({"width": width, "height": 900})
+                    # Unread again, so every page has the dot and "me" has the open message.
+                    Member.objects.update(hidden_seen_at=None)
                     with self.subTest(page=name, who=who, width=width, scheme=scheme):
                         response = page.goto(self.live_server_url + path)
                         self.assertEqual(response.status, 200)

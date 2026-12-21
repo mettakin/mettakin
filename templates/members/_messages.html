@@ -1,0 +1,16 @@
+{% if hidden_posts %}
+  <details class="panel message"{% if new_message %} open{% endif %}>
+    <summary class="panel-head">{% include "_i.html" with name="chat" %}{% if new_message %}<strong>a message for you</strong>{% else %}<strong>hidden posts</strong><span>read why</span>{% endif %}</summary>
+    {% for post in hidden_posts %}
+      <div class="row"><div class="row-main">
+        {# A comment gets no link: its idea may be hidden too, and then the page isn't there. #}
+        <p class="message-what">We hid your {{ post.KIND }}{% if post.title %} <a href="{{ post.get_absolute_url }}">"{{ post.title }}"</a>.{% else %}: "{{ post.body|truncatechars:80 }}"{% endif %}</p>
+        {% include "_hidden.html" with in_a_list=True %}
+      </div></div>
+    {% endfor %}
+    <div class="panel-body">
+      {% include "_ask_again.html" %}
+      <p class="dim">Nothing else changes. You can read and write here as before.</p>
+    </div>
+  </details>
+{% endif %}

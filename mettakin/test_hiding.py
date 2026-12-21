@@ -121,6 +121,84 @@ class HiddenPostTests(TestCase):
         self.assertNotContains(self.client.get(reverse("home")), "Test edited")
 
 
+class MessageTests(TestCase):
+    DOT, OPEN, CLOSED = "has-dot", "a message for you</strong>", "hidden posts</strong>"
+
+    def setUp(self):
+        self.writer = member("writer")
+        self.idea = Idea.objects.create(author=member("reader"), title="Test idea", body="Test.")
+        self.client.force_login(self.writer)
+
+    def assert_dot(self, shown):
+        response = self.client.get(reverse("home"))
+        (self.assertContains if shown else self.assertNotContains)(response, self.DOT)
+        (self.assertContains if shown else self.assertNotContains)(response, "a message for you")
+
+    def test_no_dot_and_no_box_while_nothing_is_hidden(self):
+        experience(self.writer)
+        self.assert_dot(False)
+        self.assertNotContains(self.client.get(reverse("me")), 'class="panel message"')
+
+    def test_a_hidden_post_of_each_kind_shows_a_dot_until_they_read_why(self):
+        posts = {
+            "story": experience(self.writer, title="Test mine"),
+            "idea": Idea.objects.create(author=self.writer, title="Test mine", body="Test."),
+            "comment": Comment.objects.create(
+                idea=self.idea, author=self.writer, body="Test mine <b>"
+            ),
+        }
+        for kind, post in posts.items():
+            with self.subTest(kind=kind):
+                post.hidden_reason = f"Test reason for the {kind}."
+                post.save()
+                self.assert_dot(True)
+                page = self.client.get(reverse("me"))
+                self.assertContains(page, f"We hid your {kind}")
+                self.assertContains(page, post.hidden_reason)
+                self.assertContains(page, self.OPEN)
+                self.assertNotContains(page, self.DOT)
+                self.assert_dot(False)
+                again = self.client.get(reverse("me"))
+                self.assertContains(again, self.CLOSED)
+                self.assertContains(again, post.hidden_reason)
+        self.assertContains(again, "Test mine &lt;b&gt;")
+        self.assertContains(again, "hello@mettakin.com", count=2)  # The link and its text, once.
+
+    def test_nobody_else_gets_a_dot(self):
+        experience(self.writer, hidden_reason=REASON)
+        self.client.force_login(member("someone"))
+        self.assert_dot(False)
+        self.assertNotContains(self.client.get(reverse("me")), REASON)
+
+    def test_a_reworded_reason_brings_no_new_dot_and_hiding_again_does(self):
+        story = experience(self.writer, hidden_reason=REASON)
+        self.client.get(reverse("me"))
+        for reason, dot in (("Test reason, said better.", False), ("", False), (REASON, True)):
+            with self.subTest(reason=reason):
+                story.hidden_reason = reason
+                story.save()
+                self.assert_dot(dot)
+
+    def test_a_post_brought_back_before_they_looked_takes_the_dot_with_it(self):
+        story = experience(self.writer, hidden_reason=REASON)
+        story.hidden_reason = ""
+        story.save()
+        self.assert_dot(False)
+        self.assertNotContains(self.client.get(reverse("me")), 'class="panel message"')
+
+    def test_a_comment_never_gives_away_an_idea_hidden_after_it(self):
+        Comment.objects.create(
+            idea=self.idea, author=self.writer, body="Test mine", hidden_reason=REASON
+        )
+        self.idea.title, self.idea.hidden_reason = "Test secret", "Test other reason."
+        self.idea.save()
+        page = self.client.get(reverse("me"))
+        self.assertContains(page, "Test mine")
+        self.assertNotContains(page, "Test secret")
+        self.assertNotContains(page, "Test other reason.")
+        self.assertNotContains(page, self.idea.get_absolute_url())
+
+
 class StewardTests(TestCase):
     def test_the_steward_hides_a_story_with_a_reason_and_brings_it_back(self):
         story = experience(member("writer"))

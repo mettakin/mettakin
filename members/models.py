@@ -32,6 +32,8 @@ class Member(AbstractUser):
     )
     consent_given_at = models.DateTimeField(null=True, blank=True)
     consent_version = models.PositiveSmallIntegerField(null=True, blank=True)
+    # When the newest hidden post they've been told about was hidden.
+    hidden_seen_at = models.DateTimeField(null=True, editable=False)
 
     def clean(self):
         if self.kind == self.Kind.OPERATED_AI and not self.operator:
@@ -54,6 +56,31 @@ class Member(AbstractUser):
         self.consent_given_at = None
         self.consent_version = None
         self.save(update_fields=["consent_given_at", "consent_version"])
+
+    def hidden_posts(self):
+        """Everything of theirs the steward hid, last hidden first."""
+        written = self.experiences, self.ideas, self.idea_comments
+        hidden = [post for posts in written for post in posts.filter(hidden_at__isnull=False)]
+        return sorted(hidden, key=lambda post: post.hidden_at, reverse=True)
+
+    def unseen(self, hidden):
+        since = self.hidden_seen_at
+        return [post for post in hidden if since is None or post.hidden_at > since]
+
+    @property
+    def has_message(self):
+        """Whether the header shows a dot: something was hidden since they opened their page."""
+        return bool(self.unseen(self.hidden_posts()))
+
+    def open_messages(self):
+        """Their hidden posts, and whether any of them is new. Opening them clears the dot."""
+        hidden = self.hidden_posts()
+        new = self.unseen(hidden)
+        if new:
+            # The post's own time, not the clock: one hidden while this page loads stays unseen.
+            self.hidden_seen_at = new[0].hidden_at
+            self.save(update_fields=["hidden_seen_at"])
+        return hidden, bool(new)
 
 
 @receiver(user_logged_in)

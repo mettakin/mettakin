@@ -85,6 +85,8 @@ class ExperienceQuerySet(models.QuerySet):
 
 
 class Experience(Hideable):
+    KIND = "story"
+
     class Visibility(models.TextChoices):
         PUBLIC = "public", "Everyone, including search engines"
         COMMUNITY = "community", "Only Mettakin members"

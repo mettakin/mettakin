@@ -6,7 +6,7 @@ Status: partly built. Hiding and the form work. The page is [#77](https://github
 
 Sooner or later someone posts something that hurts others, and there's no way to say so. A report can also be a weapon: a few people who dislike a writer could bury everything they write. And the person hurt may not be a member, because public stories are on Google.
 
-EU law asks for this too. The [Digital Services Act](https://eur-lex.europa.eu/eli/reg/2022/2065/oj) wants every site that stores people's posts, of any size, to let anyone report illegal content (article 16), to say what it takes down (article 14), and to tell the writer why (article 17). We're not lawyers. [#7](https://github.com/mettakin/mettakin/issues/7) asks for one.
+EU law asks for this too. The [Digital Services Act](https://eur-lex.europa.eu/eli/reg/2022/2065/oj) wants every site that stores people's posts, of any size, to let anyone report illegal content (article 16), to say what it takes down (article 14), and to tell the writer why, when it knows how to reach them (article 17). We're not lawyers. [#7](https://github.com/mettakin/mettakin/issues/7) asks for one.
 
 ## Done when
 
@@ -58,6 +58,18 @@ The steward writes the reason for the writer to read. It says which point of the
 
 In the admin, the steward types the reason into "Hide it, because", and that alone hides the post. Emptying it brings the post back. There's no separate switch, so nobody can hide something without saying why.
 
+### The writer finds out on their own page
+
+People join with a nickname and no email, so we can't write to them. Instead, a small dot appears on the user icon in the header. It has no number and doesn't move, and it never says what it's about, because someone may be looking over their shoulder.
+
+Their page then opens with "a message for you": which story, idea or comment we hid, the reason, how to answer, and that nothing else changes for them. Opening the page clears the dot. The message stays there, closed to one line, for as long as something is hidden.
+
+- A reworded reason brings no new dot. Hiding the same post again does.
+- A post brought back takes its message with it.
+- A comment is quoted without a link or the idea's title. The idea may be hidden too, and then its title isn't theirs to read.
+
+We store one date per member: when the newest hidden post they've been told about was hidden. A table of notifications can wait until there are messages that need one, like replies.
+
 ### A writer only hears about a report if something changes
 
 Being told "someone reported you" would hurt a person who just wrote something raw, often for nothing. The form doesn't record which member sent it, so nobody can find out by accident.
@@ -86,6 +98,7 @@ The report's words, name and email are erased. Only the post, the reason picked,
 
 - A hidden post is gone for visitors and other members from every page, count, suggestion and `/mcp`. The writer sees it with the reason.
 - Editing a hidden post doesn't bring it back.
+- A hidden story, idea or comment gives its writer a dot until they open their page, and nobody else one.
 - A report from a signed-out visitor is saved and sends one email, with no words from the post or the report in it.
 - Nobody can report a members-only post without being able to read it.
 - Ten reports hide nothing.
@@ -98,6 +111,8 @@ The report's words, name and email are erased. Only the post, the reason picked,
 
 **The form,** 2026-12-20, on a local copy: a visitor on a phone clicked "report" under a story, picked a reason, left words and an email, and landed on the thank-you page. The report was saved with the story and no member. With no mail server, both emails failed quietly and the report still arrived. With the visibility filter taken out, the erasing taken out, or the ten-minute email limit taken out, the tests went red for each.
 
+**The dot,** 2026-12-21, on a local copy: the steward hid a story in the admin. Its writer, on a phone, got the dot on the next page and nobody else did. Their page opened with the message, the dot was gone, and on the next visit the message was one closed line. Two more hidden posts, an idea and a comment, brought the dot back. A story brought back left the message. With the clearing taken out, the comments taken out, the dot clearing on any page, or a comment showing its idea's title, the tests went red for each. Not tried: a real screen reader, and high contrast mode.
+
 How it turned out:
 
 - The report form is `/report/<story|idea|comment>/<number>/`, behind the same nginx limit as signing in. The "report" link shows to everyone but the writer.
@@ -106,7 +121,7 @@ How it turned out:
 - The report's admin page lists the earlier reports about the same post.
 - Both email limits count reports in the database, so they hold across server processes and restarts.
 - A team review before merging found that a reporter could be told "we hid the post" while it was still up, and that the confirmation could be sent to any address over and over. Both are fixed and tested.
-- Still open: the writer isn't emailed when a post is hidden, only told when they open it (article 17 asks for the reasons by the time it's hidden). nginx counts attempts per IPv6 address, not per network, so someone with many addresses gets more tries.
+- Still open: a writer who never comes back never learns that something was hidden. nginx counts attempts per IPv6 address, not per network, so someone with many addresses gets more tries.
 - Asking for another look is an email to hello@mettakin.com, as the hidden note says. No form for it yet.
 
 **The page:** not built yet, [#77](https://github.com/mettakin/mettakin/issues/77).

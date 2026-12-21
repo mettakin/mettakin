@@ -40,7 +40,9 @@ def me(request):
         experiences = Experience.objects.listed(member).filter(author=member)
     else:
         experiences = member.experiences.order_by("-created_at", "-pk")
-    return render(request, "members/me.html", {"experiences": experiences})
+    hidden, new = member.open_messages()
+    context = {"experiences": experiences, "hidden_posts": hidden, "new_message": new}
+    return render(request, "members/me.html", context)
 
 
 @login_required

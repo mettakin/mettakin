@@ -75,6 +75,20 @@ p.dim a { text-decoration: underline; }
 .brand:hover { text-decoration: none; }
 .brand .i { width: 1.4rem; height: 1.4rem; color: var(--accent); animation: breathe 5s ease-in-out infinite; }
 .bar form { display: inline; margin: 0; }
+/* Something on your page waits for you. Never a number, never moving. */
+.has-dot { position: relative; margin-right: .2rem; }
+.has-dot::after {
+  content: "";
+  position: absolute;
+  top: -.4rem;
+  right: -.45rem;
+  width: .55rem;
+  height: .55rem;
+  border-radius: 50%;
+  background: var(--heart);
+}
+/* High contrast mode drops backgrounds and keeps borders. */
+@media (forced-colors: active) { .has-dot::after { border: .3rem solid; } }
 
 /* Buttons */
 .btn {
@@ -195,7 +209,13 @@ p.dim a { text-decoration: underline; }
 .story .body { font-family: var(--serif); font-size: 1.12rem; line-height: 1.75; margin: 1rem 0; max-width: 40rem; }
 .hidden-note { margin: .8rem 0; padding: .1rem .8rem; border-left: 3px solid var(--heart); font-size: .9rem; max-width: 40rem; }
 .hidden-note p { margin: .5rem 0; }
-.hidden-note a { text-decoration: underline; }
+.hidden-note a, .message p a { text-decoration: underline; }
+.message summary { cursor: pointer; list-style: none; }
+.message summary::-webkit-details-marker { display: none; }
+.message:not([open]) summary { border-bottom: 0; }
+.message .hidden-note { border-color: var(--line); }
+.message .panel-body { font-size: .9rem; }
+.message-what, .message .panel-body p:last-child { margin: 0; }
 .crumb { font-family: var(--mono); font-size: .75rem; display: inline-flex; gap: .35rem; align-items: center; margin-bottom: .6rem; }
 .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .7rem 1.1rem; border-top: 1px solid var(--line); }
 .toolbar .hint { font-size: .75rem; color: var(--dim); margin-left: auto; }
