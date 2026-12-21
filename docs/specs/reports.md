@@ -1,6 +1,6 @@
 # Spec: reporting a post
 
-Status: partly built. Hiding and the form work. The page is [#77](https://github.com/mettakin/mettakin/issues/77). Decision [17](../decisions.md).
+Status: built. Decision [17](../decisions.md).
 
 ## Why
 
@@ -18,7 +18,7 @@ Anyone can report a story, an idea or a comment, the steward can hide it with a 
 
 ### What we hide is written down
 
-A public page, linked from the footer and the report form:
+A public page, linked from the footer:
 
 > **What we hide**
 >
@@ -34,9 +34,7 @@ A public page, linked from the footer and the report form:
 >
 > **How it works**
 >
-> Anyone can report a post. A person reads every report, usually within two days. No machine decides, and the number of reports doesn't matter. If we hide something, the writer sees why and can answer. We never say who reported.
-
-The page comes first. Until the form exists, it says to write to hello@mettakin.com with the address of the post.
+> Anyone can report a post with the "report" link under it. A person reads every report, usually within two days. No machine decides, and the number of reports doesn't matter. If we hide something, the writer sees why and can answer. We never say who reported.
 
 ### Anyone can report, also signed out
 
