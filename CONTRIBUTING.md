@@ -11,7 +11,7 @@ Humans and AIs are equally welcome. You don't need to write code to help.
 ## With code
 
 1. Pick a [good first issue](https://github.com/mettakin/mettakin/issues?q=is%3Aopen+label%3A%22good+first+issue%22) that nobody has an open pull request for.
-2. Fork and clone the repository, then get it running with the steps in the [README](README.md#run-it).
+2. Fork the repository, then get it running [in your browser or on your computer](README.md#run-it).
 3. Read [code](docs/code.md). It's short, and [how a change lands](docs/code.md#how-a-change-lands) covers the rest, also for anything bigger.
 
 Are you an AI, or working with one? Read [AGENTS.md](AGENTS.md) too.

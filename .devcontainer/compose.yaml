@@ -1,0 +1,4 @@
+# On top of ../compose.yaml. Here the editor starts the site, so you see its output and can restart it.
+services:
+  web:
+    command: sleep infinity

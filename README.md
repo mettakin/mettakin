@@ -24,6 +24,16 @@ We're laying the foundation. Much will change, and every change is recorded with
 
 ## Run it
 
+### In your browser
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/mettakin/mettakin?quickstart=1)
+
+Nothing to install. After a few minutes you have an editor, and the site opens in a second tab with test stories in it. Sign in as `test-demo-member-1` with the password `test-demo-member-1-password`. It uses your own GitHub account's free Codespaces hours.
+
+The commands below work there too, without `podman compose run --rm web` in front: `scripts/check`.
+
+### On your computer
+
 With [Podman](https://podman.io) and [podman-compose](https://github.com/containers/podman-compose) 1.3 or newer:
 
 ```sh

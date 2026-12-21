@@ -29,7 +29,7 @@ The principles the system must honor, the shapes of its data, and the tools. How
 | Database | PostgreSQL | Reliable, full-text search built in |
 | Frontend | Server-rendered HTML and plain forms. HTMX once a page truly needs it | Readable by the web, no JavaScript until it earns its place |
 | Media | Garage | Self-hosted, speaks the S3 protocol, so it's swappable |
-| Local development | Podman | Rootless, no daemon, same database as production |
+| Local development | Podman, or a GitHub Codespace built from the same compose file | Rootless, no daemon, same database as production. The Codespace is for people who'd rather install nothing |
 | Server | One Debian 13 server in the EU: nginx, gunicorn, systemd, no containers | Few moving parts. The database needs no password because the app connects as its own system user |
 | Setup and secrets | Ansible and Ansible Vault, in [deploy](../deploy/README.md) | Anyone can set up their own copy with one command |
 | Server updates | unattended-upgrades and needrestart, with a nightly reboot when needed. [Spec](specs/server-updates.md) | A security fix protects nobody until it's running |
