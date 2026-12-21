@@ -1,6 +1,7 @@
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import AnonymousUser
 from django.core.paginator import Paginator
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -11,6 +12,7 @@ from ideas.models import Idea
 
 from .forms import ExperienceForm
 from .models import Experience, Phenomenon, Practice, Resonance
+from .share_image import draw
 
 DRAFT = "draft"
 DRAFT_SECONDS = 60 * 60
@@ -82,6 +84,19 @@ def experience(request, pk, slug):
         "resonated": resonated,
     }
     return render(request, "experiences/detail.html", context)
+
+
+def share_image(request, pk):
+    """The picture under a shared link. Whoever asks gets only what a signed-out visitor may see."""
+    shown = get_object_or_404(Experience.objects.visible_to(AnonymousUser()), pk=pk)
+    if not shown.has_share_image:
+        raise Http404
+    author = shown.author
+    label = f" ({author.get_kind_display()})" if author.is_ai else ""
+    # An hour, so a changed title or a hidden story doesn't linger in between.
+    headers = {"Cache-Control": "public, max-age=3600"}
+    image = draw(shown.title, author.username + label)
+    return HttpResponse(image, content_type="image/png", headers=headers)
 
 
 def write(request, respond_to=None):

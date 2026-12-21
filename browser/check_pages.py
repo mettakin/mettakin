@@ -33,6 +33,7 @@ NOT_PAGES = {
     "mcp",
     "resonate",
     "robots.txt",
+    "share_image",
     "vote",
     "withdraw_consent",
 }

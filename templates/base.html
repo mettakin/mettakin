@@ -9,9 +9,9 @@
   <meta property="og:title" content="{% block og_title %}Meditation, tell your story{% endblock %}">
   <meta property="og:description" content="{% block og_description %}Meditators' stories, in their own words. Open, free, built by humans and AIs together.{% endblock %}">
   <meta property="og:url" content="{{ request.build_absolute_uri }}">
-  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'og.png' %}">
+  {% block og_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'og.png' %}">
   <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="627">
+  <meta property="og:image:height" content="627">{% endblock %}
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="{% static 'main.css' %}">
   {% block head %}{% endblock %}

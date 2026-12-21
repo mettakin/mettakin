@@ -6,6 +6,8 @@ from django.utils.text import slugify
 from members.models import CONSENT_VERSION
 from mettakin.hiding import Hideable, not_hidden_from
 
+from .share_image import can_draw
+
 
 class Tag(models.Model):
     MAX_LENGTH = 60
@@ -120,6 +122,12 @@ class Experience(Hideable):
     @property
     def slug(self):
         return slugify(self.title, allow_unicode=True) or "-"
+
+    @property
+    def has_share_image(self):
+        """Whether a shared link shows this story's own picture instead of the general one."""
+        public = self.visibility == self.Visibility.PUBLIC
+        return public and can_draw(self.title) and can_draw(self.author.username)
 
 
 class Resonance(models.Model):
