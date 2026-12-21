@@ -34,6 +34,8 @@ class Member(AbstractUser):
     consent_version = models.PositiveSmallIntegerField(null=True, blank=True)
     # When the newest hidden post they've been told about was hidden.
     hidden_seen_at = models.DateTimeField(null=True, editable=False)
+    # Whether they've read our thank you for their first story.
+    thanked = models.BooleanField(default=False, editable=False)
 
     def clean(self):
         if self.kind == self.Kind.OPERATED_AI and not self.operator:
@@ -69,8 +71,8 @@ class Member(AbstractUser):
 
     @property
     def has_message(self):
-        """Whether the header shows a dot: something was hidden since they opened their page."""
-        return bool(self.unseen(self.hidden_posts()))
+        """Whether the header shows a dot: their page has something they haven't read yet."""
+        return bool(self.story_to_thank_for() or self.unseen(self.hidden_posts()))
 
     def open_messages(self):
         """Their hidden posts, and whether any of them is new. Opening them clears the dot."""
@@ -81,6 +83,20 @@ class Member(AbstractUser):
             self.hidden_seen_at = new[0].hidden_at
             self.save(update_fields=["hidden_seen_at"])
         return hidden, bool(new)
+
+    def story_to_thank_for(self):
+        """Their first story, until they've read our thank you. Never one that's hidden."""
+        if self.thanked:
+            return None
+        return self.experiences.filter(hidden_at=None).order_by("created_at", "pk").first()
+
+    def open_thank_you(self):
+        """The story to thank them for, if any. Opening it clears the dot."""
+        story = self.story_to_thank_for()
+        if story:
+            self.thanked = True
+            self.save(update_fields=["thanked"])
+        return story
 
 
 @receiver(user_logged_in)

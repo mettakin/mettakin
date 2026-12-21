@@ -14,3 +14,12 @@
     </div>
   </details>
 {% endif %}
+{% if first_story %}
+  <section class="panel message">
+    <div class="panel-head">{% include "_i.html" with name="lotus" %}<strong>thank you for your first story</strong></div>
+    <div class="panel-body">
+      <p>It's on your page now. You can <a href="{% url 'edit' first_story.pk %}">change it</a> any time, or choose who can read it. When someone says "me too" or answers, you'll see it there.</p>
+      <p>Keep your password somewhere safe. We don't have your email, so we can't send you a new one.</p>
+    </div>
+  </section>
+{% endif %}

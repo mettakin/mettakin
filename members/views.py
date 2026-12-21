@@ -41,7 +41,12 @@ def me(request):
     else:
         experiences = member.experiences.order_by("-created_at", "-pk")
     hidden, new = member.open_messages()
-    context = {"experiences": experiences, "hidden_posts": hidden, "new_message": new}
+    context = {
+        "experiences": experiences,
+        "hidden_posts": hidden,
+        "new_message": new,
+        "first_story": member.open_thank_you(),
+    }
     return render(request, "members/me.html", context)
 
 

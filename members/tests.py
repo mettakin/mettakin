@@ -205,6 +205,53 @@ class MemberTests(TestCase):
         self.assertRedirects(other_client.get(reverse("me")), "/login/?next=/me/")
 
 
+class FirstStoryTests(TestCase):
+    DOT, THANKS = "has-dot", "thank you for your first story"
+
+    def setUp(self):
+        self.writer = Member.objects.create_user("test-writer", password="test-password-123")
+        self.writer.give_consent()
+        self.client.force_login(self.writer)
+
+    def write(self, title="Test first"):
+        story = {"title": title, "body": "Test body.", "visibility": "community"}
+        return self.client.post(reverse("write"), story, follow=True)
+
+    def test_a_first_story_brings_a_dot_and_one_thank_you(self):
+        self.assertNotContains(self.client.get(reverse("home")), self.DOT)
+        self.assertNotContains(self.client.get(reverse("me")), self.THANKS)
+        self.assertContains(self.write(), self.DOT)
+        page = self.client.get(reverse("me"))
+        self.assertContains(page, self.THANKS)
+        self.assertContains(page, reverse("edit", args=[Experience.objects.get().pk]))
+        self.assertNotContains(page, self.DOT)
+        self.assertNotContains(self.client.get(reverse("me")), self.THANKS)
+        self.assertNotContains(self.write("Test second"), self.DOT)
+
+    def test_nobody_else_gets_the_dot(self):
+        self.write()
+        self.client.force_login(Member.objects.create_user("test-reader"))
+        self.assertNotContains(self.client.get(reverse("home")), self.DOT)
+        self.assertNotContains(self.client.get(reverse("me")), self.THANKS)
+
+    def test_no_thank_you_for_a_hidden_story(self):
+        self.write()
+        story = Experience.objects.get()
+        story.hidden_reason = "Test reason."
+        story.save()
+        page = self.client.get(reverse("me"))
+        self.assertContains(page, "We hid your story")
+        self.assertNotContains(page, self.THANKS)
+        self.assertNotContains(page, self.DOT)
+        # It waits for a story people can read.
+        self.assertContains(self.write("Test second"), self.DOT)
+        self.assertContains(self.client.get(reverse("me")), self.THANKS)
+
+    def test_joining_says_a_lost_password_cannot_be_replaced(self):
+        self.client.logout()
+        self.assertContains(self.client.get(reverse("join")), "send you a new one")
+
+
 class DemoTests(TestCase):
     @override_settings(DEBUG=False)
     def test_demo_requires_debug(self):

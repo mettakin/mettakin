@@ -125,7 +125,7 @@ class MessageTests(TestCase):
     DOT, OPEN, CLOSED = "has-dot", "a message for you</strong>", "hidden posts</strong>"
 
     def setUp(self):
-        self.writer = member("writer")
+        self.writer = member("writer", thanked=True)  # Their first story is long ago.
         self.idea = Idea.objects.create(author=member("reader"), title="Test idea", body="Test.")
         self.client.force_login(self.writer)
 

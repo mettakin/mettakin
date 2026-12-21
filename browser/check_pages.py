@@ -145,8 +145,8 @@ class PageTests(StaticLiveServerTestCase):
             for name, path in pages.items():
                 for width in widths:
                     page.set_viewport_size({"width": width, "height": 900})
-                    # Unread again, so every page has the dot and "me" has the open message.
-                    Member.objects.update(hidden_seen_at=None)
+                    # Unread again, so every page has the dot and "me" has both messages.
+                    Member.objects.update(hidden_seen_at=None, thanked=False)
                     with self.subTest(page=name, who=who, width=width, scheme=scheme):
                         response = page.goto(self.live_server_url + path)
                         self.assertEqual(response.status, 200)
