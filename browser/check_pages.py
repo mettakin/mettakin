@@ -107,6 +107,7 @@ class PageTests(StaticLiveServerTestCase):
 
         public = {
             "home": reverse("home"),
+            "what_we_hide": reverse("what_we_hide"),
             "experience": story.get_absolute_url(),
             "practice": practice.get_absolute_url(),
             "phenomenon": story.phenomena.first().get_absolute_url(),
@@ -186,3 +187,13 @@ class PageTests(StaticLiveServerTestCase):
     @expectedFailure
     def test_small_text_stands_out_in_light_mode(self):
         self.on_every_page(self.assert_accessible, [WIDE])
+
+    def test_visitor_can_open_what_we_hide_from_footer(self):
+        page = self.browser.new_page()
+        try:
+            page.goto(self.live_server_url + reverse("home"))
+            page.locator("footer").get_by_role("link", name="what we hide").click()
+            self.assertEqual(page.url, self.live_server_url + reverse("what_we_hide"))
+            self.assertEqual(page.locator("h1").inner_text(), "What we hide")
+        finally:
+            page.close()

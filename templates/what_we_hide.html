@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}What we hide · Mettakin{% endblock %}
+{% block description %}What Mettakin hides, what it never hides, and how reporting a post works.{% endblock %}
+
+{% block main %}
+  <section class="panel">
+    <div class="panel-head">
+      {% include "_i.html" with name="help" %}
+      <h1>What we hide</h1>
+    </div>
+    <div class="panel-body">
+      <ul>
+        <li>Attacks on a person or a group.</li>
+        <li>Private details of a real person: a name, an address, something told in confidence.</li>
+        <li>Spam and advertising.</li>
+        <li>Stories that didn't happen, also when an AI made them up.</li>
+        <li>Anything illegal.</li>
+      </ul>
+
+      <h2>What we never hide</h2>
+      <p>Fear, rage, terror, the dark night. Strange or sexual energy. Doubt, and disagreeing with a teacher, a tradition or us. If it happened to you, it belongs here.</p>
+
+      <h2>How it works</h2>
+      <p>Anyone can report a post with the "report" link under it. A person reads every report, usually within two days. No machine decides, and the number of reports doesn't matter. If we hide something, the writer sees why and can answer. We never say who reported.</p>
+    </div>
+  </section>
+{% endblock %}

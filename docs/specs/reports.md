@@ -109,4 +109,4 @@ How it turned out:
 - Still open: the writer isn't emailed when a post is hidden, only told when they open it (article 17 asks for the reasons by the time it's hidden). nginx counts attempts per IPv6 address, not per network, so someone with many addresses gets more tries.
 - Asking for another look is an email to hello@mettakin.com, as the hidden note says. No form for it yet.
 
-**The page:** not built yet, [#77](https://github.com/mettakin/mettakin/issues/77).
+**The page:** built and checked on desktop and phone, [#77](https://github.com/mettakin/mettakin/issues/77).
