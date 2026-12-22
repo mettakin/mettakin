@@ -115,11 +115,11 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 
-# In a GitHub Codespace the browser shows this address while Django sees localhost.
-# Without this line, every form there would be refused.
+# A GitHub Codespace says a form came over https, but from http://localhost:8000 or from the
+# Codespace's own address. Without these, Django refuses every form there.
 if DEBUG and (codespace := env("CODESPACE_NAME", "")):
     domain = env("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN", "app.github.dev")
-    CSRF_TRUSTED_ORIGINS = [f"https://{codespace}-8000.{domain}"]
+    CSRF_TRUSTED_ORIGINS = ["http://localhost:8000", f"https://{codespace}-8000.{domain}"]
 
 # Server errors reach the steward by email, without member content. Off when unset.
 ALERT_EMAIL = env("ALERT_EMAIL", "")
