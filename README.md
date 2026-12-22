@@ -6,10 +6,8 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png">
-  <img src="docs/images/home-light.png" alt="The home page: a list of stories, practices to browse, ideas for the site, and where to find help when sitting gets hard">
+  <img src="docs/images/home-light.png" alt="The home page: a list of stories, practices to browse and ideas for the site">
 </picture>
-
-*Shown with test stories. The real ones are on the site.*
 
 The body dissolves, fear rises, or nothing happens for years. Meditators have few places to talk about it. Here you write down what happened to you, and someone else answers: this happened to me too.
 
