@@ -39,6 +39,20 @@ class IdeaTests(TestCase):
         self.client.post(url)
         self.assertEqual(shown.votes.count(), 0)
 
+    def test_vote_controls_announce_the_current_state(self):
+        idea = Idea.objects.create(author=member(), title="Test vote", body="Test.")
+        self.client.force_login(member("voter"))
+        list_url = reverse("ideas")
+        detail_url = idea.get_absolute_url()
+        self.assertContains(self.client.get(list_url), 'aria-label="I want this, 0 votes"')
+        self.assertContains(self.client.get(list_url), 'aria-pressed="false"')
+        self.assertContains(self.client.get(detail_url), 'aria-pressed="false"')
+
+        self.client.post(reverse("vote", args=[idea.pk]))
+        self.assertContains(self.client.get(list_url), 'aria-label="I want this, 1 vote"')
+        self.assertContains(self.client.get(list_url), 'aria-pressed="true"')
+        self.assertContains(self.client.get(detail_url), 'aria-pressed="true"')
+
     def test_voting_from_the_list_comes_back_to_the_list(self):
         shown = Idea.objects.create(author=member(), title="Test", body="Test.")
         url = reverse("vote", args=[shown.pk])

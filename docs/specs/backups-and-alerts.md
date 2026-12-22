@@ -99,7 +99,7 @@ What each place can do if it's broken into:
 | Main server | The live database, as before | Reach, read or delete backups. The main server has no key to the backup server |
 | Backup server | Encrypted dumps, and a key that can only start a new encrypted dump | Read any of it without the offline private key, or get a shell on the main server |
 | Laptop during a drill | The restored database | Nothing lasting: plaintext only in an encrypted Podman volume, removed afterwards |
-| seohost mailbox | Exception types, code lines, member numbers | Read any member's words or names |
+| seohost mailbox | Exception types, code lines, member and story numbers | Read any member's words or names |
 | Repository | Could swap the age public key in a pull request | Decrypt old dumps. The steward reviews every change to `deploy/`, and a new key there is a red flag |
 
 The backup server may also serve the steward's own use. Then: SSH by key only, firewall closed except SSH, automatic security updates, and backups owned by `mettakin-pull` alone. The healthchecks ping URL is a secret: whoever has it can fake a good backup. It lives in the vault and in a `0600` file.

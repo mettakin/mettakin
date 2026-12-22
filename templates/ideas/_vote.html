@@ -1,5 +1,5 @@
 <form class="vote" method="post" action="{% url 'vote' idea.pk %}">
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ request.path }}">
-  <button class="btn{% if idea.pk in voted %} heart on{% endif %}" title="I want this">{% include "_i.html" with name="up" %}{{ idea.vote_count }}</button>
+  <button class="btn{% if idea.pk in voted %} heart on{% endif %}" title="I want this" aria-label="I want this, {{ idea.vote_count }} vote{{ idea.vote_count|pluralize }}" aria-pressed="{% if idea.pk in voted %}true{% else %}false{% endif %}">{% include "_i.html" with name="up" %}{{ idea.vote_count }}</button>
 </form>

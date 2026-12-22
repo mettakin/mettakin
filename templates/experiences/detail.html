@@ -32,7 +32,7 @@
     <div class="toolbar">
       <form method="post" action="{% url 'resonate' experience.pk %}">
         {% csrf_token %}
-        <button class="btn heart big{% if resonated %} on{% endif %}">{% include "_i.html" with name="heart" %}me too{% if resonance_count %} · {{ resonance_count }}{% endif %}</button>
+        <button class="btn heart big{% if resonated %} on{% endif %}" aria-pressed="{% if resonated %}true{% else %}false{% endif %}">{% include "_i.html" with name="heart" %}me too{% if resonance_count %} · {{ resonance_count }}{% endif %}</button>
       </form>
       <a class="btn big" href="{% url 'respond' experience.pk %}">{% include "_i.html" with name="pencil" %}tell yours</a>
       {% if not user.is_authenticated %}<span class="hint">nickname only, no email</span>{% endif %}
