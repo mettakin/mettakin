@@ -409,3 +409,34 @@ class SearchEngineTests(TestCase):
         for url in (reverse("home"), reverse("write"), shown.get_absolute_url()):
             with self.subTest(url=url):
                 self.assertNotContains(self.client.get(url), "noindex")
+
+
+class CanonicalURLTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        author = member()
+        for i in range(51):
+            cls.story = experience(author, title=f"Test experience {i}")
+
+    def assert_canonical(self, response, path):
+        url = f"http://testserver{path}"
+        self.assertContains(response, f'<link rel="canonical" href="{url}">', count=1, html=True)
+        self.assertContains(
+            response, f'<meta property="og:url" content="{url}">', count=1, html=True
+        )
+
+    def test_canonical_ignores_sort(self):
+        self.assert_canonical(self.client.get("/?sort=top"), "/")
+
+    def test_canonical_keeps_second_page(self):
+        self.assert_canonical(self.client.get("/?page=2&sort=top"), "/?page=2")
+
+    def test_canonical_omits_first_page(self):
+        self.assert_canonical(self.client.get("/?page=1"), "/")
+
+    def test_canonical_uses_actual_page_number(self):
+        self.assert_canonical(self.client.get("/?page=99"), "/?page=2")
+
+    def test_story_canonical_ignores_tracking_parameters(self):
+        path = self.story.get_absolute_url()
+        self.assert_canonical(self.client.get(f"{path}?utm_source=x"), path)
