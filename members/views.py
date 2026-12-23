@@ -40,7 +40,14 @@ def me(request):
         experiences = Experience.objects.listed(member).filter(author=member)
     else:
         experiences = member.experiences.order_by("-created_at", "-pk")
-    return render(request, "members/me.html", {"experiences": experiences})
+    hidden, new = member.open_messages()
+    context = {
+        "experiences": experiences,
+        "hidden_posts": hidden,
+        "new_message": new,
+        "first_story": member.open_thank_you(),
+    }
+    return render(request, "members/me.html", context)
 
 
 @login_required
@@ -63,6 +70,15 @@ def export(request):
             }
             for e in member.experiences.prefetch_related("phenomena").select_related("practice")
         ],
+        "ideas": list(
+            member.ideas.values(
+                "id", "title", "body", "status", "created_at", "hidden_at", "hidden_reason"
+            )
+        ),
+        # The idea's number and not its title: someone else wrote it, and it may be hidden now.
+        "comments": list(
+            member.idea_comments.values("idea", "body", "created_at", "hidden_at", "hidden_reason")
+        ),
     }
     response = JsonResponse(data, json_dumps_params={"indent": 2})
     response["Content-Disposition"] = 'attachment; filename="mettakin.json"'

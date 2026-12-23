@@ -16,7 +16,10 @@ class JoinForm(PlainLabels, UserCreationForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["password1"].help_text = "At least 8 characters."
+        self.fields["password1"].help_text = (
+            "At least 8 characters. Keep it somewhere safe: we don't ask for your email, "
+            "so we can't send you a new one."
+        )
         self.fields["password2"].label = "Password again"
         self.fields["password2"].help_text = ""
 

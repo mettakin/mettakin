@@ -2,6 +2,6 @@
   <div class="hidden-note">
     <p><strong>Hidden since {{ post.hidden_at|date:"j F Y" }}. It isn't deleted: only you and the steward can see it.</strong></p>
     {{ post.hidden_reason|linebreaks }}
-    <p>Think we got it wrong, or changed it? Write to <a href="mailto:hello@mettakin.com">hello@mettakin.com</a>, and we'll look again. You can also take it to a court.</p>
+    {% if not in_a_list %}{% include "_ask_again.html" %}{% endif %}
   </div>
 {% endif %}

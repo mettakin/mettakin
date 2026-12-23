@@ -1,0 +1,16 @@
+// Opens Mettakin in GitHub Codespaces, or in any editor that knows dev containers.
+{
+  "name": "Mettakin",
+  "dockerComposeFile": ["../compose.yaml", "compose.yaml"],
+  "service": "web",
+  "workspaceFolder": "/app",
+  "features": { "ghcr.io/devcontainers/features/git:1": {} },
+  "initializeCommand": "test -f .env || cp .env.example .env",
+  "postCreateCommand": "python manage.py migrate && python manage.py demo",
+  "postAttachCommand": { "site": "python manage.py runserver 0.0.0.0:8000" },
+  "forwardPorts": [8000],
+  "portsAttributes": { "8000": { "label": "Mettakin", "onAutoForward": "openBrowserOnce" } },
+  "customizations": {
+    "vscode": { "extensions": ["ms-python.python", "charliermarsh.ruff"] }
+  }
+}

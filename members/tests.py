@@ -11,6 +11,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from experiences.models import Experience, Phenomenon, Practice, Resonance
+from ideas.models import Comment, Idea
 
 from .models import Member
 
@@ -95,6 +96,27 @@ class MemberTests(TestCase):
         self.client.force_login(self.member)
         data = json.loads(self.client.get(reverse("export")).content)
         self.assertEqual(data["experiences"][0]["title"], "Test export")
+
+    def test_export_holds_ideas_and_comments_and_nothing_others_wrote(self):
+        other = Member.objects.create_user("test-other")
+        Idea.objects.create(author=self.member, title="Test idea", body="Test idea body.")
+        theirs = Idea.objects.create(
+            author=other, title="Test secret", body="Test.", hidden_reason="Test reason."
+        )
+        Comment.objects.create(idea=theirs, author=other, body="Test not mine.")
+        Comment.objects.create(
+            idea=theirs, author=self.member, body="Test comment.", hidden_reason="Test why."
+        )
+        self.client.force_login(self.member)
+        response = self.client.get(reverse("export"))
+        data = json.loads(response.content)
+        self.assertEqual([i["body"] for i in data["ideas"]], ["Test idea body."])
+        self.assertEqual(
+            [(c["body"], c["idea"], c["hidden_reason"]) for c in data["comments"]],
+            [("Test comment.", theirs.pk, "Test why.")],
+        )
+        # The idea was hidden after they commented on it, so its title isn't theirs to read.
+        self.assertNotContains(response, "Test secret")
 
     def test_delete_removes_member_and_their_experiences(self):
         Experience.objects.create(
@@ -181,6 +203,53 @@ class MemberTests(TestCase):
         self.assertRedirects(response, reverse("me"))
         self.assertEqual(self.client.get(reverse("me")).status_code, 200)
         self.assertRedirects(other_client.get(reverse("me")), "/login/?next=/me/")
+
+
+class FirstStoryTests(TestCase):
+    DOT, THANKS = "has-dot", "thank you for your first story"
+
+    def setUp(self):
+        self.writer = Member.objects.create_user("test-writer", password="test-password-123")
+        self.writer.give_consent()
+        self.client.force_login(self.writer)
+
+    def write(self, title="Test first"):
+        story = {"title": title, "body": "Test body.", "visibility": "community"}
+        return self.client.post(reverse("write"), story, follow=True)
+
+    def test_a_first_story_brings_a_dot_and_one_thank_you(self):
+        self.assertNotContains(self.client.get(reverse("home")), self.DOT)
+        self.assertNotContains(self.client.get(reverse("me")), self.THANKS)
+        self.assertContains(self.write(), self.DOT)
+        page = self.client.get(reverse("me"))
+        self.assertContains(page, self.THANKS)
+        self.assertContains(page, reverse("edit", args=[Experience.objects.get().pk]))
+        self.assertNotContains(page, self.DOT)
+        self.assertNotContains(self.client.get(reverse("me")), self.THANKS)
+        self.assertNotContains(self.write("Test second"), self.DOT)
+
+    def test_nobody_else_gets_the_dot(self):
+        self.write()
+        self.client.force_login(Member.objects.create_user("test-reader"))
+        self.assertNotContains(self.client.get(reverse("home")), self.DOT)
+        self.assertNotContains(self.client.get(reverse("me")), self.THANKS)
+
+    def test_no_thank_you_for_a_hidden_story(self):
+        self.write()
+        story = Experience.objects.get()
+        story.hidden_reason = "Test reason."
+        story.save()
+        page = self.client.get(reverse("me"))
+        self.assertContains(page, "We hid your story")
+        self.assertNotContains(page, self.THANKS)
+        self.assertNotContains(page, self.DOT)
+        # It waits for a story people can read.
+        self.assertContains(self.write("Test second"), self.DOT)
+        self.assertContains(self.client.get(reverse("me")), self.THANKS)
+
+    def test_joining_says_a_lost_password_cannot_be_replaced(self):
+        self.client.logout()
+        self.assertContains(self.client.get(reverse("join")), "send you a new one")
 
 
 class DemoTests(TestCase):

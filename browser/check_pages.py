@@ -16,6 +16,7 @@ from playwright.sync_api import sync_playwright
 from experiences.models import Phenomenon, Practice, Resonance
 from experiences.tests import experience, member
 from ideas.models import Comment, Idea
+from members.models import Member
 
 # Playwright runs its own event loop, and Django then refuses database calls from the test.
 os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"
@@ -32,6 +33,7 @@ NOT_PAGES = {
     "mcp",
     "resonate",
     "robots.txt",
+    "share_image",
     "vote",
     "withdraw_consent",
 }
@@ -102,11 +104,12 @@ class PageTests(StaticLiveServerTestCase):
         reason = "Test reason. " + "Testword" * 20
         hidden = experience(self.member, title="Test hidden", hidden_reason=reason)
         Comment.objects.create(
-            idea=idea, author=self.member, body="Test hidden comment.", hidden_reason=reason
+            idea=idea, author=self.member, body="Testword" * 20, hidden_reason=reason
         )
 
         public = {
             "home": reverse("home"),
+            "what_we_hide": reverse("what_we_hide"),
             "experience": story.get_absolute_url(),
             "practice": practice.get_absolute_url(),
             "phenomenon": story.phenomena.first().get_absolute_url(),
@@ -143,6 +146,8 @@ class PageTests(StaticLiveServerTestCase):
             for name, path in pages.items():
                 for width in widths:
                     page.set_viewport_size({"width": width, "height": 900})
+                    # Unread again, so every page has the dot and "me" has both messages.
+                    Member.objects.update(hidden_seen_at=None, thanked=False)
                     with self.subTest(page=name, who=who, width=width, scheme=scheme):
                         response = page.goto(self.live_server_url + path)
                         self.assertEqual(response.status, 200)
@@ -186,3 +191,13 @@ class PageTests(StaticLiveServerTestCase):
     @expectedFailure
     def test_small_text_stands_out_in_light_mode(self):
         self.on_every_page(self.assert_accessible, [WIDE])
+
+    def test_visitor_can_open_what_we_hide_from_footer(self):
+        page = self.browser.new_page()
+        try:
+            page.goto(self.live_server_url + reverse("home"))
+            page.locator("footer").get_by_role("link", name="what we hide").click()
+            self.assertEqual(page.url, self.live_server_url + reverse("what_we_hide"))
+            self.assertEqual(page.locator("h1").inner_text(), "What we hide")
+        finally:
+            page.close()

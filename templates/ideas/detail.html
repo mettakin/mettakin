@@ -25,7 +25,7 @@
     <div class="toolbar">
       <form method="post" action="{% url 'vote' idea.pk %}">
         {% csrf_token %}
-        <button class="btn heart big{% if idea.pk in voted %} on{% endif %}">{% include "_i.html" with name="up" %}I want this · {{ idea.vote_count }}</button>
+        <button class="btn heart big{% if idea.pk in voted %} on{% endif %}" aria-pressed="{% if idea.pk in voted %}true{% else %}false{% endif %}">{% include "_i.html" with name="up" %}I want this · {{ idea.vote_count }}</button>
       </form>
     </div>
   </article>

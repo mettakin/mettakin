@@ -5,6 +5,10 @@
 {% block description %}{{ experience.body|truncatechars:200 }}{% endblock %}
 {% block og_title %}{{ experience.title }}{% endblock %}
 {% block og_description %}{{ experience.body|truncatechars:200 }}{% endblock %}
+{% block og_image %}{% if experience.has_share_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% url 'share_image' experience.pk %}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{ experience.title }}, by {{ experience.author.username }}">{% else %}{{ block.super }}{% endif %}{% endblock %}
 
 {% block main %}
   <article class="panel">
@@ -32,7 +36,7 @@
     <div class="toolbar">
       <form method="post" action="{% url 'resonate' experience.pk %}">
         {% csrf_token %}
-        <button class="btn heart big{% if resonated %} on{% endif %}">{% include "_i.html" with name="heart" %}me too{% if resonance_count %} · {{ resonance_count }}{% endif %}</button>
+        <button class="btn heart big{% if resonated %} on{% endif %}" aria-pressed="{% if resonated %}true{% else %}false{% endif %}">{% include "_i.html" with name="heart" %}me too{% if resonance_count %} · {{ resonance_count }}{% endif %}</button>
       </form>
       <a class="btn big" href="{% url 'respond' experience.pk %}">{% include "_i.html" with name="pencil" %}tell yours</a>
       {% if not user.is_authenticated %}<span class="hint">nickname only, no email</span>{% endif %}

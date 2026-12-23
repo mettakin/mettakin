@@ -1,14 +1,17 @@
+import struct
 from datetime import timedelta
 from unittest.mock import patch
 
 from django.conf import settings
-from django.test import TestCase
+from django.core import mail
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from members.models import Member
 
 from .models import Experience, Phenomenon, Practice, Resonance
+from .share_image import LEFT, WIDTH, Canvas, draw
 
 
 def member(name="test-member", consent=True, **fields):
@@ -71,6 +74,57 @@ class WriteTests(TestCase):
     def post(self, **fields):
         data = {"title": "Test title", "body": "Test body.", "visibility": "public"} | fields
         return self.client.post(reverse("write"), data)
+
+    @override_settings(ALERT_EMAIL="test-steward@example.com")
+    def test_new_stories_notify_the_steward(self):
+        author = member()
+        self.client.force_login(author)
+
+        for count, visibility in enumerate(("public", "community"), start=1):
+            title = f"Test story {count}"
+            self.post(title=title, visibility=visibility)
+            story = Experience.objects.get(title=title)
+
+            self.assertEqual(len(mail.outbox), count)
+            message = mail.outbox[-1]
+            self.assertEqual(message.subject, "A new story")
+            self.assertEqual(message.to, ["test-steward@example.com"])
+            self.assertIn(
+                reverse("admin:experiences_experience_change", args=[story.pk]),
+                message.body,
+            )
+
+            content = message.subject + message.body
+            self.assertNotIn(story.title, content)
+            self.assertNotIn(story.body, content)
+            self.assertNotIn(author.username, content)
+            self.assertNotIn(story.get_absolute_url(), content)
+
+    @override_settings(ALERT_EMAIL="test-steward@example.com")
+    def test_edit_does_not_notify_the_steward(self):
+        author = member()
+        story = experience(author)
+        self.client.force_login(author)
+
+        self.client.post(
+            reverse("edit", args=[story.pk]),
+            {"title": "Test edited", "body": "Test body.", "visibility": "public"},
+        )
+
+        story.refresh_from_db()
+        self.assertEqual(story.title, "Test edited")
+        self.assertEqual(len(mail.outbox), 0)
+
+    @override_settings(ALERT_EMAIL="test-steward@example.com")
+    def test_story_is_published_when_email_fails(self):
+        self.client.force_login(member())
+
+        with patch("mettakin.alerts.send_mail", side_effect=OSError("Test email failure")) as send:
+            response = self.post()
+
+        send.assert_called_once()
+        story = Experience.objects.get()
+        self.assertRedirects(response, story.get_absolute_url())
 
     def test_visitors_write_first_and_join_after(self):
         self.assertEqual(self.client.get(reverse("write")).status_code, 200)
@@ -220,6 +274,16 @@ class ResonanceTests(TestCase):
         self.shown = experience(member())
         self.story_url = self.shown.get_absolute_url()
         self.resonate_url = reverse("resonate", args=[self.shown.pk])
+
+    def test_me_too_control_announces_the_current_state(self):
+        self.client.force_login(member("reader"))
+        self.assertContains(self.client.get(self.story_url), 'aria-pressed="false"')
+
+        self.client.post(self.resonate_url)
+        self.assertContains(self.client.get(self.story_url), 'aria-pressed="true"')
+
+        self.client.post(self.resonate_url)
+        self.assertContains(self.client.get(self.story_url), 'aria-pressed="false"')
 
     def test_pending_me_too_is_applied_once_after_joining(self):
         self.client.post(self.resonate_url)
@@ -393,6 +457,68 @@ class HomePageTests(TestCase):
             content.index("Test experience B"),
             content.index("Test experience A"),
         )
+
+
+class ShareImageTests(TestCase):
+    def address(self, story):
+        return reverse("share_image", args=[story.pk])
+
+    def test_a_public_story_points_to_its_own_picture(self):
+        story = experience(member(), title="Test zażółć 测试 тест")
+        address = f"http://testserver{self.address(story)}"
+        page = self.client.get(story.get_absolute_url())
+        self.assertContains(page, f'property="og:image" content="{address}"', count=1)
+        self.assertNotContains(page, "og.png")
+        image = self.client.get(address)
+        self.assertEqual(image.headers["Content-Type"], "image/png")
+        self.assertTrue(image.content.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertEqual(struct.unpack(">II", image.content[16:24]), (1200, 630))
+
+    def test_no_picture_for_what_a_visitor_cannot_read(self):
+        reader, withdrawn = member("test-reader"), member("test-withdrawn")
+        stories = {
+            "community": experience(reader, Experience.Visibility.COMMUNITY),
+            "hidden": experience(reader, hidden_reason="Test reason."),
+            "withdrawn": experience(withdrawn),
+        }
+        withdrawn.withdraw_consent()
+        for who in ("visitor", "member"):
+            for why, story in stories.items():
+                with self.subTest(who=who, why=why):
+                    self.assertEqual(self.client.get(self.address(story)).status_code, 404)
+            self.client.force_login(reader)
+        page = self.client.get(stories["community"].get_absolute_url())
+        self.assertContains(page, "og.png")
+        self.assertNotContains(page, "/share-image/")
+
+    def test_scripts_we_would_draw_wrong_get_the_general_picture(self):
+        writer = member()
+        for title in ("שלום", "سلام", "ध्यान"):
+            with self.subTest(title=title):
+                story = experience(writer, title=title)
+                self.assertContains(self.client.get(story.get_absolute_url()), "og.png")
+                self.assertEqual(self.client.get(self.address(story)).status_code, 404)
+
+    def test_different_titles_and_names_give_different_pictures(self):
+        pictures = {draw("Test 1", "test-a"), draw("Test 2", "test-a"), draw("Test 1", "test-b")}
+        self.assertEqual(len(pictures), 3)
+
+    def test_the_longest_text_stays_inside_the_frame(self):
+        for title in ("Test " * 24, "W" * 120, "测" * 120, "W " * 60):
+            with self.subTest(title=title[:5]):
+                canvas = Canvas(title + "…")
+                size, height, lines = canvas.fit_title(title)
+                widest = max(canvas.cells(line) for line in lines) * 8 * size
+                self.assertLessEqual(LEFT + widest, WIDTH - LEFT)
+                self.assertLessEqual(len(lines) * height, 175)
+        # A name that's too long is cut, so more of it changes nothing.
+        self.assertEqual(draw("Test", "w" * 70), draw("Test", "w" * 150))
+
+    def test_an_ai_is_labeled(self):
+        ai = member("test-ai", kind=Member.Kind.FREE_AI)
+        with patch("experiences.views.draw", return_value=b"") as drawn:
+            self.client.get(self.address(experience(ai, title="Test")))
+        drawn.assert_called_once_with("Test", "test-ai (Free AI)")
 
 
 class SearchEngineTests(TestCase):

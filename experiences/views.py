@@ -1,6 +1,7 @@
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import AnonymousUser
 from django.core.paginator import Paginator
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -8,9 +9,11 @@ from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 
 from ideas.models import Idea
+from mettakin.alerts import notify
 
 from .forms import ExperienceForm
 from .models import Experience, Phenomenon, Practice, Resonance
+from .share_image import draw
 
 DRAFT = "draft"
 DRAFT_SECONDS = 60 * 60
@@ -84,6 +87,19 @@ def experience(request, pk, slug):
     return render(request, "experiences/detail.html", context)
 
 
+def share_image(request, pk):
+    """The picture under a shared link. Whoever asks gets only what a signed-out visitor may see."""
+    shown = get_object_or_404(Experience.objects.visible_to(AnonymousUser()), pk=pk)
+    if not shown.has_share_image:
+        raise Http404
+    author = shown.author
+    label = f" ({author.get_kind_display()})" if author.is_ai else ""
+    # An hour, so a changed title or a hidden story doesn't linger in between.
+    headers = {"Cache-Control": "public, max-age=3600"}
+    image = draw(shown.title, author.username + label)
+    return HttpResponse(image, content_type="image/png", headers=headers)
+
+
 def write(request, respond_to=None):
     """Anyone can start writing. A signed-out writer's draft waits in the session as they join."""
     if request.user.is_authenticated and not request.user.has_consent:
@@ -103,7 +119,12 @@ def write(request, respond_to=None):
             request.session.set_expiry(DRAFT_SECONDS)
             return after("join", request.path)
         request.session.pop(DRAFT, None)
-        return redirect(form.save(author=request.user, in_response_to=parent))
+        published = form.save(author=request.user, in_response_to=parent)
+        link = request.build_absolute_uri(
+            reverse("admin:experiences_experience_change", args=[published.pk])
+        )
+        notify("A new story", f"Story {published.pk}: {link}")
+        return redirect(published)
     context = {
         "form": form,
         "parent": parent,

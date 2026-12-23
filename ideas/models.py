@@ -16,6 +16,8 @@ class IdeaQuerySet(HideableQuerySet):
 
 
 class Idea(Hideable):
+    KIND = "idea"
+
     class Status(models.TextChoices):
         OPEN = "open", "open"
         PLANNED = "planned", "planned"
@@ -57,6 +59,8 @@ class Vote(models.Model):
 
 
 class Comment(Hideable):
+    KIND = "comment"
+
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="idea_comments"
     )

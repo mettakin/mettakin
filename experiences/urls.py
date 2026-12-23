@@ -11,6 +11,7 @@ urlpatterns = [
     path("resonate/<int:pk>/", views.resonate, name="resonate"),
     path("edit/<int:pk>/", views.edit, name="edit"),
     path("e/<int:pk>/<str:slug>/", views.experience, name="experience"),
+    path("share-image/<int:pk>.png", views.share_image, name="share_image"),
     path("practice/<str:slug>/", views.practice, name="practice"),
     path("phenomenon/<str:slug>/", views.phenomenon, name="phenomenon"),
 ]
