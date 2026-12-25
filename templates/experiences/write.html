@@ -28,6 +28,19 @@
       </form>
     </div>
   </section>
+  {% if editing %}
+    <section class="panel">
+      <div class="panel-head"><strong>delete this story</strong></div>
+      <div class="panel-body">
+        <form method="post" action="{% url 'delete_story' editing.pk %}" class="form">
+          {% csrf_token %}
+          <div><label><input type="checkbox" name="confirm" value="yes" required> Delete this story. This can't be undone.</label></div>
+          <p class="dim">Other people's answers will stay. Encrypted backups can keep this story for up to 30 days.</p>
+          <button class="btn">delete this story</button>
+        </form>
+      </div>
+    </section>
+  {% endif %}
 {% endblock %}
 
 {% block side %}

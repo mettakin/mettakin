@@ -38,7 +38,7 @@ ssh <server> ls /run/reboot-required
 
 ## Alerts
 
-Server errors and account deletions are emailed to `admin_email`, with no member content. Add the mailbox password to the vault and deploy:
+Server errors and notices of account and story deletions are emailed to `admin_email`, with no member content. Add the mailbox password to the vault and deploy:
 
 ```sh
 ansible-vault edit vault.yml   # add: vault_email_password: ...
@@ -77,8 +77,9 @@ The decrypted data only ever flows through a pipe, never onto disk.
      | age -d -i <private key> \
      | ssh <server> sudo -u postgres pg_restore --no-owner --role=mettakin -d mettakin
    ```
-3. Delete again everyone who deleted their account since the dump. Their numbers are in the "Member N deleted" emails:
-   `sudo -u mettakin mettakin-manage reapply_deletions <numbers>`
+3. Before restarting, reapply deletions since the dump. Keep the two lists separate: a story number passed to the account command would delete a member.
+   - "Member N deleted": `sudo -u mettakin mettakin-manage reapply_deletions <member numbers>`
+   - "Story N deleted": `sudo -u mettakin mettakin-manage reapply_story_deletions <story numbers>`
 4. `systemctl start mettakin`. Compare the counts with the dump's `.counts` file.
 
 **Drill every 3 months** into local Podman with `postgres:17` or newer, on an encrypted disk only, then `podman volume rm`.

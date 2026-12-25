@@ -26,6 +26,7 @@ VISITOR, MEMBER = "visitor", "member"
 # Addresses that only take a form, send a file or speak to machines.
 NOT_PAGES = {
     "delete",
+    "delete_story",
     "export",
     "github_webhook",
     "llms.txt",

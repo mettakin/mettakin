@@ -47,9 +47,9 @@ Nightly, as `mettakin-pull`:
 
 ### Deletion and backups
 
-A member who deletes their account stays in encrypted backups for up to 30 days, then is gone. The delete-account page says so. That's why there are no monthly copies kept for a year.
+Encrypted backups can keep a deleted account or story for up to 30 days. Both delete forms say so. That's why there are no monthly copies kept for a year.
 
-A restore brings back accounts deleted after the dump. So every deletion leaves a trail outside the database: one line in the journal and an email to the steward, both with the member's number only, no name or content. After any restore, `mettakin-manage reapply_deletions <numbers>` deletes them again. The email survives even when the server is gone. The steward deletes these emails after 30 days, once no backup still holds that member.
+A restore brings back accounts and stories deleted after the dump. Each deletion leaves one line in the journal and an email to the steward with just the kind and number, never a name or content. Deleting an account covers all its stories in one notice. The steward deletes the emails after 30 days, once no backup holds the deleted data.
 
 ### Restore
 
@@ -57,7 +57,7 @@ A restore brings back accounts deleted after the dump. So every deletion leaves 
 
 1. Fresh server > `ansible-playbook site.yml` (creates the roles and the empty database).
 2. Stop `mettakin`. Fetch the latest dump and pipe it straight through: `age -d -i <key> dump.age | pg_restore --no-owner --role=mettakin -d mettakin`. The decrypted data never lands on disk.
-3. `reapply_deletions` with the numbers from the deletion emails since the dump's date.
+3. For deletions since the dump, run `reapply_deletions` with member numbers and `reapply_story_deletions` with story numbers. Never pass a story number to the account command: it would delete the member with that number.
 4. Start `mettakin`. Compare the counts with the ones logged for that dump.
 
 **Drill every 3 months:** the same steps into local Podman with `postgres:17` or newer (`pg_restore` can't read a dump from a newer version), decrypted through the same pipe, only on an encrypted disk, never on a shared machine. Afterwards, `podman volume rm`. A backup never restored is only a hope.
@@ -127,7 +127,7 @@ Each part turns on only when its settings exist.
 - **Error email:** raise in a view that holds a members-only experience, with POST data, a query string, cookies and a Referer. The title, body, member's email, query string and Referer appear nowhere in `mail.outbox`, subject or body.
 - An exception whose message contains a stored value: the value isn't in the email.
 - Ten identical errors send one email. A 404 sends none. Without email settings, nothing is sent and nothing crashes.
-- **Deletion:** deleting an account logs and emails only the number. `reapply_deletions` deletes the given members and ignores unknown numbers.
+- **Deletion:** deleting an account or a story logs and emails only its kind and number. Both commands ignore missing numbers. Reapplying a story deletion keeps the account and other people's answers and sends no email.
 - The dump script and the pull are checked by the drill and the "Done when" steps, not unit tests.
 
 ## Done when
