@@ -34,6 +34,7 @@ NOT_PAGES = {
     "resonate",
     "robots.txt",
     "share_image",
+    "sitemap",
     "vote",
     "withdraw_consent",
 }
