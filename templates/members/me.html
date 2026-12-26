@@ -5,7 +5,7 @@
 {% block main %}
   {% include "members/_messages.html" %}
   <section class="panel">
-    <div class="panel-head">{% include "_i.html" with name="user" %}<strong>your experiences</strong></div>
+    <div class="panel-head">{% include "_i.html" with name="user" %}<h1>your experiences</h1></div>
     {% for experience in experiences %}
       {% include "experiences/_row.html" with can_edit=True %}
     {% empty %}

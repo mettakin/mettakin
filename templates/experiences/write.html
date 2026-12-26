@@ -7,7 +7,7 @@
 
 {% block main %}
   <section class="panel">
-    <div class="panel-head">{% include "_i.html" with name="pencil" %}<strong>{% if editing %}edit your story{% else %}tell your story{% endif %}</strong></div>
+    <div class="panel-head">{% include "_i.html" with name="pencil" %}<h1>{% if editing %}edit your story{% else %}tell your story{% endif %}</h1></div>
     <div class="panel-body">
       {% if parent %}
         <p class="meta"><span>{% include "_i.html" with name="chat" %}answering <a href="{{ parent.get_absolute_url }}">{{ parent.title }}</a></span></p>

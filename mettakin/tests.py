@@ -1,3 +1,5 @@
+import re
+
 from django.core import mail
 from django.core.cache import cache
 from django.test import TestCase, override_settings
@@ -116,3 +118,46 @@ class HomeTests(TestCase):
         self.assertContains(response, "Disallow: /admin/")
         self.assertContains(response, "Disallow: /me/")
         self.assertContains(response, "Sitemap: https://mettakin.com/sitemap.xml")
+
+
+class FormPageHeadingTests(TestCase):
+    def setUp(self):
+        self.member = Member.objects.create_user("heading-tester", password="test-password-123")
+        self.member.give_consent()
+        self.experience = Experience.objects.create(
+            author=self.member,
+            title="A quiet morning sit",
+            body="Breath settled after ten minutes.",
+            visibility="public",
+        )
+
+    def assert_single_h1(self, url, expected_text):
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200, url)
+        html = response.content.decode()
+        self.assertEqual(len(re.findall(r"<h1\b", html)), 1, url)
+        self.assertContains(response, f"<h1>{expected_text}</h1>", count=1)
+
+    def test_signed_out_form_pages_have_one_h1(self):
+        for url, heading in [
+            (reverse("login"), "sign in"),
+            (reverse("join"), "join"),
+            (reverse("write"), "tell your story"),
+            (reverse("respond", args=[self.experience.pk]), "tell your story"),
+        ]:
+            with self.subTest(url=url):
+                self.assert_single_h1(url, heading)
+
+    def test_signed_in_form_and_member_pages_have_one_h1(self):
+        self.client.force_login(self.member)
+        for url, heading in [
+            (reverse("consent"), "before your first post"),
+            (reverse("password_change"), "change password"),
+            (reverse("me"), "your experiences"),
+            (reverse("write"), "tell your story"),
+            (reverse("edit", args=[self.experience.pk]), "edit your story"),
+            (reverse("respond", args=[self.experience.pk]), "tell your story"),
+            (reverse("propose"), "suggest an idea"),
+        ]:
+            with self.subTest(url=url):
+                self.assert_single_h1(url, heading)

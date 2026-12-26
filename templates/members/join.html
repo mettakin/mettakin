@@ -6,7 +6,7 @@
 
 {% block main %}
   <section class="panel">
-    <div class="panel-head">{% include "_i.html" with name="user" %}<strong>join</strong><span>nickname only, no email</span></div>
+    <div class="panel-head">{% include "_i.html" with name="user" %}<h1>join</h1><span>nickname only, no email</span></div>
     <div class="panel-body">
       <form method="post" class="form">
         {% csrf_token %}
