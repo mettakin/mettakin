@@ -1,5 +1,7 @@
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import AnonymousUser
+from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -53,6 +55,16 @@ def me(request):
 @login_required
 def export(request):
     member = request.user
+    # A download may be forwarded, so references can only identify public stories.
+    public_stories = {
+        story.pk: {
+            "title": story.title,
+            "url": request.build_absolute_uri(story.get_absolute_url()),
+        }
+        for story in Experience.objects.visible_to(AnonymousUser())
+        .filter(Q(responses__author=member) | Q(resonances__member=member))
+        .distinct()
+    }
     data = {
         "name": member.username,
         "joined": member.date_joined,
@@ -67,6 +79,7 @@ def export(request):
                 "created_at": e.created_at,
                 "hidden_at": e.hidden_at,
                 "hidden_reason": e.hidden_reason,
+                "in_response_to": public_stories.get(e.in_response_to_id),
             }
             for e in member.experiences.prefetch_related("phenomena").select_related("practice")
         ],
@@ -79,6 +92,14 @@ def export(request):
         "comments": list(
             member.idea_comments.values("idea", "body", "created_at", "hidden_at", "hidden_reason")
         ),
+        "resonances": [
+            {
+                "created_at": resonance.created_at,
+                "experience": public_stories.get(resonance.experience_id),
+            }
+            for resonance in member.resonances.all()
+        ],
+        "votes": list(member.votes.values("idea", "created_at")),
     }
     response = JsonResponse(data, json_dumps_params={"indent": 2})
     response["Content-Disposition"] = 'attachment; filename="mettakin.json"'

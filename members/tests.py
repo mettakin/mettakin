@@ -11,7 +11,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from experiences.models import Experience, Phenomenon, Practice, Resonance
-from ideas.models import Comment, Idea
+from ideas.models import Comment, Idea, Vote
 
 from .models import Member
 
@@ -117,6 +117,99 @@ class MemberTests(TestCase):
         )
         # The idea was hidden after they commented on it, so its title isn't theirs to read.
         self.assertNotContains(response, "Test secret")
+
+    def test_export_holds_own_votes_and_resonances(self):
+        other = Member.objects.create_user("test-other")
+        other.give_consent()
+        story = Experience.objects.create(
+            author=other,
+            title="Test public story",
+            body="Test other story body.",
+            visibility="public",
+        )
+        idea = Idea.objects.create(author=other, title="Test other idea", body="Test idea body.")
+        Vote.objects.create(member=self.member, idea=idea)
+        Vote.objects.create(member=other, idea=idea)
+        Resonance.objects.create(member=self.member, experience=story)
+        Resonance.objects.create(member=other, experience=story)
+        self.client.force_login(self.member)
+
+        response = self.client.get(reverse("export"))
+        data = json.loads(response.content)
+
+        self.assertIn("votes", data)
+        self.assertEqual([vote["idea"] for vote in data["votes"]], [idea.pk])
+        self.assertIn("created_at", data["votes"][0])
+        self.assertEqual(len(data["resonances"]), 1)
+        self.assertEqual(
+            data["resonances"][0]["experience"],
+            {"title": story.title, "url": f"http://testserver{story.get_absolute_url()}"},
+        )
+        self.assertIn("created_at", data["resonances"][0])
+        self.assertNotContains(response, "Test other story body.")
+        self.assertNotContains(response, "Test idea body.")
+
+    def test_export_references_only_stories_visible_to_public(self):
+        other = Member.objects.create_user("test-other")
+        other.give_consent()
+        withdrawn = Member.objects.create_user("test-withdrawn")
+        stories = [
+            Experience.objects.create(
+                author=other, title="Test public", body="Test public body.", visibility="public"
+            ),
+            Experience.objects.create(
+                author=other,
+                title="Test community",
+                body="Test community body.",
+                visibility="community",
+            ),
+            Experience.objects.create(
+                author=other,
+                title="Test hidden",
+                body="Test hidden body.",
+                visibility="public",
+                hidden_reason="Test hidden reason.",
+            ),
+            Experience.objects.create(
+                author=withdrawn,
+                title="Test withdrawn",
+                body="Test withdrawn body.",
+                visibility="public",
+            ),
+        ]
+        for index, story in enumerate(stories):
+            Experience.objects.create(
+                author=self.member,
+                title=f"Test answer {index}",
+                body="Test own body.",
+                visibility="public",
+                in_response_to=story,
+            )
+            Resonance.objects.create(member=self.member, experience=story)
+        self.client.force_login(self.member)
+
+        response = self.client.get(reverse("export"))
+        data = json.loads(response.content)
+        answers = {answer["title"]: answer for answer in data["experiences"]}
+        public = {
+            "title": stories[0].title,
+            "url": f"http://testserver{stories[0].get_absolute_url()}",
+        }
+
+        self.assertIn("in_response_to", answers["Test answer 0"])
+        self.assertEqual(answers["Test answer 0"]["in_response_to"], public)
+        for index in range(1, len(stories)):
+            self.assertIsNone(answers[f"Test answer {index}"]["in_response_to"])
+            self.assertNotContains(response, stories[index].title)
+            self.assertNotContains(response, stories[index].get_absolute_url())
+        self.assertEqual(len(data["resonances"]), 4)
+        self.assertEqual(
+            [row["experience"] for row in data["resonances"] if row["experience"]], [public]
+        )
+        for row in data["resonances"]:
+            self.assertIn("created_at", row)
+        for story in stories:
+            self.assertNotContains(response, story.body)
 
     def test_delete_removes_member_and_their_experiences(self):
         Experience.objects.create(
