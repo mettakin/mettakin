@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import AnonymousUser
 from django.core.paginator import Paginator
@@ -14,6 +16,8 @@ from mettakin.alerts import notify
 from .forms import ExperienceForm
 from .models import Experience, Phenomenon, Practice, Resonance
 from .share_image import draw
+
+deletions = logging.getLogger("mettakin.deletions")
 
 DRAFT = "draft"
 DRAFT_SECONDS = 60 * 60
@@ -150,6 +154,26 @@ def edit(request, pk):
         "practices": Practice.seen_in(Experience.objects.visible_to(request.user)),
     }
     return render(request, "experiences/write.html", context)
+
+
+@require_POST
+def delete_story(request, pk):
+    if not request.user.is_authenticated:
+        raise Http404
+    story = get_object_or_404(request.user.experiences, pk=pk)
+    if request.POST.get("confirm") != "yes":
+        return redirect("edit", pk)
+
+    story.delete()
+    # Only an explicit deletion needs a trail. Deleting an account covers all its stories.
+    deletions.warning("Story %s deleted", pk)
+    notify(
+        f"Story {pk} deleted",
+        f"If you restore a backup from before this deletion, delete the story again:\n"
+        f"mettakin-manage reapply_story_deletions {pk}\n\n"
+        "Delete this email after 30 days, once no backup holds the story.",
+    )
+    return redirect("me")
 
 
 @require_POST

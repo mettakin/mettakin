@@ -7,7 +7,7 @@
   <section class="panel">
     <div class="panel-head">{% include "_i.html" with name="user" %}<strong>your experiences</strong></div>
     {% for experience in experiences %}
-      {% include "experiences/_row.html" %}
+      {% include "experiences/_row.html" with can_edit=True %}
     {% empty %}
       <p class="empty">None yet. <a href="{% url 'write' %}">Write one.</a></p>
     {% endfor %}

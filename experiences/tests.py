@@ -1,3 +1,4 @@
+import io
 import struct
 from datetime import timedelta
 from unittest.mock import patch
@@ -5,6 +6,7 @@ from xml.etree import ElementTree
 
 from django.conf import settings
 from django.core import mail
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -268,6 +270,101 @@ class WriteTests(TestCase):
             {"title": "Test answer", "body": "Test body.", "visibility": "public"},
         )
         self.assertEqual(parent.responses.get().title, "Test answer")
+
+
+class StoryDeletionTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.author = member()
+        cls.story = experience(cls.author)
+        cls.edit = reverse("edit", args=[cls.story.pk])
+        cls.url = reverse("delete_story", args=[cls.story.pk])
+
+    def setUp(self):
+        self.client.force_login(self.author)
+
+    def test_each_story_on_my_page_has_an_edit_link(self):
+        other = experience(self.author, title="Test story 2")
+        page = self.client.get(reverse("me"))
+        for story in (self.story, other):
+            edit = reverse("edit", args=[story.pk])
+            self.assertContains(page, f'href="{edit}" aria-label="edit {story.title}"')
+
+    def test_deleting_requires_a_csrf_token(self):
+        client = self.client_class(enforce_csrf_checks=True)
+        client.force_login(self.author)
+        self.assertEqual(client.post(self.url, {"confirm": "yes"}).status_code, 403)
+        self.assertTrue(Experience.objects.exists())
+
+    def test_only_editing_offers_deletion(self):
+        self.assertNotContains(self.client.get(reverse("write")), self.url)
+        page = self.client.get(self.edit)
+        self.assertContains(page, f'action="{self.url}"')
+        self.assertContains(page, 'name="confirm"')
+        self.assertContains(page, "30 days")
+
+    def test_deleting_one_story_keeps_the_account_and_answers(self):
+        other = experience(self.author, title="Test other")
+        answer = experience(member("test-reader"), in_response_to=self.story)
+
+        response = self.client.post(self.url, {"confirm": "yes"})
+
+        self.assertRedirects(response, reverse("me"))
+        self.assertEqual(list(self.author.experiences.all()), [other])
+        answer.refresh_from_db()
+        self.assertIsNone(answer.in_response_to_id)
+
+    def test_the_author_can_still_delete_after_withdrawing_consent(self):
+        self.author.withdraw_consent()
+        self.assertEqual(self.client.get(self.story.get_absolute_url()).status_code, 404)
+        self.assertContains(self.client.get(reverse("me")), f'href="{self.edit}" aria-label="edit')
+        self.assertContains(self.client.get(self.edit), self.url)
+        self.client.post(self.url, {"confirm": "yes"})
+        self.assertFalse(Experience.objects.exists())
+
+    def test_only_the_author_can_delete(self):
+        self.client.logout()
+        self.assertEqual(self.client.post(self.url, {"confirm": "yes"}).status_code, 404)
+        self.client.force_login(member("test-reader"))
+        self.assertEqual(self.client.post(self.url, {"confirm": "yes"}).status_code, 404)
+        self.assertTrue(Experience.objects.exists())
+
+    def test_deletion_needs_a_post_and_confirmation(self):
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+        self.assertRedirects(self.client.post(self.url), self.edit)
+        self.assertRedirects(self.client.post(self.url, {"confirm": "no"}), self.edit)
+        self.assertTrue(Experience.objects.exists())
+
+    @override_settings(ALERT_EMAIL="test-steward@example.com")
+    def test_the_deletion_trail_uses_only_the_story_number(self):
+        with self.assertLogs("mettakin.deletions") as logs:
+            self.client.post(self.url, {"confirm": "yes"})
+
+        number = self.story.pk
+        self.assertEqual(logs.output, [f"WARNING:mettakin.deletions:Story {number} deleted"])
+        self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertEqual(message.subject, f"Story {number} deleted")
+        self.assertIn(f"reapply_story_deletions {number}", message.body)
+        for private in (self.story.title, self.story.body, self.author.username):
+            self.assertNotIn(private, message.body)
+
+    @override_settings(ALERT_EMAIL="test-steward@example.com")
+    def test_account_deletion_sends_only_the_account_email(self):
+        self.client.post(reverse("delete"))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].subject, f"Member {self.author.pk} deleted")
+
+    @override_settings(ALERT_EMAIL="test-steward@example.com")
+    def test_reapply_story_deletions_after_a_restore(self):
+        answer = experience(member("test-reader"), in_response_to=self.story)
+        numbers = [str(self.story.pk), "999999"]
+        for _ in range(2):
+            call_command("reapply_story_deletions", *numbers, stdout=io.StringIO())
+
+        self.assertEqual(Experience.objects.get(), answer)
+        self.assertTrue(Member.objects.filter(pk=self.author.pk).exists())
+        self.assertEqual(len(mail.outbox), 0)
 
 
 class ResonanceTests(TestCase):
