@@ -1,6 +1,7 @@
 import struct
 from datetime import timedelta
 from unittest.mock import patch
+from xml.etree import ElementTree
 
 from django.conf import settings
 from django.core import mail
@@ -522,6 +523,42 @@ class ShareImageTests(TestCase):
 
 
 class SearchEngineTests(TestCase):
+    def test_sitemap_lists_public_stories_and_pages(self):
+        story = experience(member())
+        response = self.client.get("/sitemap.xml", secure=True)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "<priority>")
+        self.assertNotContains(response, "<changefreq>")
+        urls = ElementTree.fromstring(response.content)
+        self.assertCountEqual(
+            [(url.findtext("{*}loc"), url.findtext("{*}lastmod")) for url in urls],
+            [
+                (
+                    f"https://testserver{story.get_absolute_url()}",
+                    story.created_at.date().isoformat(),
+                ),
+                ("https://testserver/", None),
+                ("https://testserver/ideas/", None),
+                ("https://testserver/write/", None),
+            ],
+        )
+
+    def test_sitemap_never_lists_stories_a_visitor_cannot_read(self):
+        author, withdrawn = member(), member("test-withdrawn")
+        community = experience(author, Experience.Visibility.COMMUNITY)
+        hidden = experience(author, hidden_reason="Test reason.")
+        story = experience(withdrawn)
+        withdrawn.withdraw_consent()
+
+        for reader in (None, author):
+            if reader:
+                self.client.force_login(reader)
+            response = self.client.get(reverse("sitemap"))
+            for private in (community, hidden, story):
+                with self.subTest(reader=reader, story=private.pk):
+                    self.assertNotContains(response, private.get_absolute_url())
+
     def test_home_page_says_what_it_is(self):
         response = self.client.get(reverse("home"))
         self.assertContains(response, "<title>Meditation experiences, in people's own words")
