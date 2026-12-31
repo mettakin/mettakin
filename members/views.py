@@ -1,15 +1,25 @@
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import AnonymousUser
+from django.contrib.auth.views import PasswordChangeView as AuthPasswordChangeView
+from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse_lazy
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from experiences.models import Experience
 
-from .forms import JoinForm
+from .forms import ChangePasswordForm, JoinForm
+
+
+class PasswordChange(SuccessMessageMixin, AuthPasswordChangeView):
+    template_name = "members/password_change.html"
+    form_class = ChangePasswordForm
+    success_url = reverse_lazy("me")
+    success_message = "Your password is changed. Other devices are signed out."
 
 
 def safe_next(request, fallback="home"):

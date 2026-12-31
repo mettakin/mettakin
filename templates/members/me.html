@@ -3,6 +3,9 @@
 {% block title %}{{ user.username }} · Mettakin{% endblock %}
 
 {% block main %}
+  {% for message in messages %}
+    <p class="panel panel-body" role="status">{{ message }}</p>
+  {% endfor %}
   {% include "members/_messages.html" %}
   <section class="panel">
     <div class="panel-head">{% include "_i.html" with name="user" %}<strong>your experiences</strong></div>

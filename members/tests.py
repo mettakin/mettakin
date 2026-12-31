@@ -245,7 +245,7 @@ class MemberTests(TestCase):
         self.client.force_login(self.member)
 
         response = self.client.post(
-            "/me/password/",
+            reverse("password_change"),
             {
                 "old_password": "test-password-123",
                 "new_password1": "new-secure-pass-456",
@@ -253,13 +253,25 @@ class MemberTests(TestCase):
             },
         )
 
-        self.assertRedirects(response, reverse("me"))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse("me"))
 
         self.member.refresh_from_db()
         self.assertTrue(self.member.check_password("new-secure-pass-456"))
         self.assertFalse(self.member.check_password("test-password-123"))
 
-        self.assertEqual(self.client.get(reverse("me")).status_code, 200)
+        page = self.client.get(response.url)
+        self.assertContains(
+            page,
+            '<p class="panel panel-body" role="status">'
+            "Your password is changed. Other devices are signed out.</p>",
+            html=True,
+            count=1,
+        )
+
+        next_page = self.client.get(reverse("me"))
+        self.assertEqual(next_page.status_code, 200)
+        self.assertNotContains(next_page, "Your password is changed.")
 
     def test_password_change_rejects_wrong_password(self):
         self.client.force_login(self.member)
