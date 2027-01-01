@@ -1,9 +1,12 @@
+from datetime import UTC, datetime
+from unittest.mock import patch
+
 from django.test import TestCase
 from django.urls import reverse
 
 from experiences.tests import member
 
-from .models import Idea, Vote
+from .models import Comment, Idea, Vote
 
 
 class IdeaTests(TestCase):
@@ -73,3 +76,27 @@ class IdeaTests(TestCase):
         self.client.force_login(member("talker"))
         self.client.post(shown.get_absolute_url(), {"body": "Test comment."})
         self.assertContains(self.client.get(shown.get_absolute_url()), "Test comment.")
+
+
+class IdeaDateTests(TestCase):
+    def setUp(self):
+        author = member()
+        self.idea = Idea.objects.create(author=author, title="Test idea 1", body="Test.")
+        Idea.objects.create(
+            author=author, title="Test idea 2", body="Test.", status=Idea.Status.SHIPPED
+        )
+        Comment.objects.create(author=author, idea=self.idea, body="Test comment 1")
+        # A date passed to create() is ignored: auto_now_add always uses the clock.
+        Idea.objects.update(created_at=datetime(2026, 10, 2, 12, tzinfo=UTC))
+        Comment.objects.update(created_at=datetime(2026, 10, 3, 12, tzinfo=UTC))
+
+    def test_an_idea_page_shows_its_date_and_that_of_each_comment(self):
+        page = self.client.get(self.idea.get_absolute_url())
+        self.assertContains(page, '<time datetime="2026-10-02">2 October 2026</time>')
+        self.assertContains(page, '<time datetime="2026-10-03">3 October 2026</time>')
+
+    def test_live_and_finished_ideas_show_the_age_with_the_date_inside(self):
+        december = datetime(2026, 12, 10, 12, tzinfo=UTC)
+        with patch("django.utils.timezone.now", return_value=december):
+            page = self.client.get(reverse("ideas"))
+        self.assertContains(page, '<time datetime="2026-10-02">2mo</time>', count=2)

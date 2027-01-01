@@ -1,6 +1,6 @@
 import io
 import struct
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from unittest.mock import patch
 from xml.etree import ElementTree
@@ -549,6 +549,23 @@ class ListedExperienceOrderingTests(TestCase):
         Experience.objects.filter(pk=self.first.pk).update(created_at=self.second.created_at)
         response = self.client.get(self.practice.get_absolute_url())
         self.assertEqual(list(response.context["experiences"]), [self.second, self.first])
+
+
+class StoryDateTests(TestCase):
+    def setUp(self):
+        self.story = experience(member())
+        # A date passed to create() is ignored: auto_now_add always uses the clock.
+        Experience.objects.update(created_at=datetime(2026, 10, 2, 12, tzinfo=UTC))
+
+    def test_a_story_page_shows_its_date(self):
+        page = self.client.get(self.story.get_absolute_url())
+        self.assertContains(page, '<time datetime="2026-10-02">2 October 2026</time>')
+
+    def test_a_list_shows_the_age_with_the_date_inside(self):
+        december = datetime(2026, 12, 10, 12, tzinfo=UTC)
+        with patch("django.utils.timezone.now", return_value=december):
+            page = self.client.get(reverse("home"))
+        self.assertContains(page, '<time datetime="2026-10-02">2mo</time>')
 
 
 class HomePageTests(TestCase):

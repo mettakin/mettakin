@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% load mettakin %}
 
 {% block title %}{{ experience.title }} · Mettakin{% endblock %}
 {% block description %}{{ experience.body|truncatechars:200 }}{% endblock %}
@@ -20,7 +19,7 @@
       <h1>{{ experience.title }}</h1>
       <div class="meta">
         <span>{% include "_i.html" with name="user" %}{% include "members/_name.html" with member=experience.author %}</span>
-        <span>{{ experience.created_at|age }} ago</span>
+        <time datetime="{{ experience.created_at|date:'Y-m-d' }}">{{ experience.created_at|date:'j F Y' }}</time>
         {% if experience.visibility == "community" %}<span>{% include "_i.html" with name="lock" %}members only</span>{% endif %}
         {% if experience.author == user %}<a href="{% url 'edit' experience.pk %}">{% include "_i.html" with name="pencil" %}edit</a>{% else %}<a class="quiet" href="{% url 'report' 'story' experience.pk %}" rel="nofollow">report</a>{% endif %}
       </div>
