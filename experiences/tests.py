@@ -12,6 +12,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import escape
+from django.utils.http import urlencode
 
 from members.models import Member
 
@@ -466,7 +467,8 @@ class TagPageTests(TestCase):
         response = self.client.get(practice.get_absolute_url())
         heading = "Test Practice: what happened when people practiced"
         description = "Read 1 story from people who practiced test Practice."
-        self.assert_tag_metadata(response, heading, description, "Is this your practice too?")
+        link = "?practice=test-practice"
+        self.assert_tag_metadata(response, heading, description, "Is this your practice too?", link)
 
     def test_phenomenon_page_counts_only_stories_the_visitor_can_read(self):
         phenomenon = Phenomenon.named("test Phenomenon")
@@ -483,6 +485,7 @@ class TagPageTests(TestCase):
             heading,
             "Read 1 story about test Phenomenon in meditation.",
             invitation,
+            "?phenomenon=test-phenomenon",
         )
         self.client.force_login(member("reader"))
         self.assert_tag_metadata(
@@ -490,9 +493,10 @@ class TagPageTests(TestCase):
             heading,
             "Read 2 stories about test Phenomenon in meditation.",
             invitation,
+            "?phenomenon=test-phenomenon",
         )
 
-    def assert_tag_metadata(self, response, heading, description, invitation):
+    def assert_tag_metadata(self, response, heading, description, invitation, query):
         self.assertContains(response, f"<h1>{heading}</h1>", html=True)
         self.assertContains(response, "<h1", count=1)
         self.assertContains(response, f"<title>{heading} · Mettakin</title>", html=True)
@@ -503,7 +507,9 @@ class TagPageTests(TestCase):
         self.assertContains(
             response, f'<meta property="og:description" content="{description}">', html=True
         )
-        self.assertContains(response, f'<a href="{reverse("write")}">{invitation}</a>', html=True)
+        self.assertContains(
+            response, f'<a href="{reverse("write")}{query}">{invitation}</a>', html=True
+        )
 
     def test_tag_seen_only_in_community_posts_is_hidden_from_visitors(self):
         shown = experience(member(), Experience.Visibility.COMMUNITY)
@@ -840,3 +846,52 @@ class CanonicalURLTests(TestCase):
     def test_story_canonical_ignores_tracking_parameters(self):
         path = self.story.get_absolute_url()
         self.assert_canonical(self.client.get(f"{path}?utm_source=x"), path)
+
+
+class WriteFromTagPageTests(TestCase):
+    def setUp(self):
+        self.member = Member.objects.create_user("test-linker")
+        self.member.give_consent()
+        self.story("public", "test-practice", "test-light")
+
+    def story(self, visibility, practice, phenomenon):
+        story = Experience.objects.create(
+            author=self.member,
+            title="Test",
+            body="Test.",
+            visibility=visibility,
+            practice=Practice.named(practice),
+        )
+        story.phenomena.set(Phenomenon.from_names([phenomenon]))
+
+    def initial(self, query):
+        return self.client.get(reverse("write") + query).context["form"].initial
+
+    def test_tag_pages_link_to_a_filled_in_form(self):
+        for kind, slug, field in (
+            ("practice", "test-practice", "practice_name"),
+            ("phenomenon", "test-light", "phenomena_names"),
+        ):
+            query = f"?{kind}={slug}"
+            page = self.client.get(reverse(kind, args=[slug]))
+            self.assertContains(page, reverse("write") + query)
+            self.assertEqual(self.initial(query), {field: slug})
+
+    def test_members_only_tag_stays_hidden_from_visitors(self):
+        self.story("community", "test-secret", "test-hidden")
+        self.assertEqual(self.initial("?practice=test-secret"), {})
+        self.assertEqual(self.initial("?phenomenon=test-hidden"), {})
+
+    def test_waiting_draft_wins_over_the_link(self):
+        self.client.post(
+            reverse("write"),
+            {"title": "Test draft", "body": "Test.", "visibility": "public"},
+        )
+        self.assertEqual(self.initial("?practice=test-practice")["title"], "Test draft")
+        self.assertEqual(self.initial("?practice=test-practice")["practice_name"], "")
+
+    def test_consent_keeps_the_whole_address(self):
+        self.client.force_login(Member.objects.create_user("test-newcomer"))
+        address = reverse("write") + "?practice=test-practice"
+        response = self.client.get(address)
+        self.assertEqual(response.url, reverse("consent") + "?" + urlencode({"next": address}))

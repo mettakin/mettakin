@@ -105,10 +105,23 @@ def share_image(request, pk):
     return HttpResponse(image, content_type="image/png", headers=headers)
 
 
+def from_link(request):
+    """The tag named in the address, if the visitor can read a story that has it."""
+    readable = Experience.objects.visible_to(request.user)
+    for parameter, model, field in (
+        ("practice", Practice, "practice_name"),
+        ("phenomenon", Phenomenon, "phenomena_names"),
+    ):
+        tag = model.seen_in(readable).filter(slug=request.GET.get(parameter)).first()
+        if tag:
+            return {field: tag.name}
+    return {}
+
+
 def write(request, respond_to=None):
     """Anyone can start writing. A signed-out writer's draft waits in the session as they join."""
     if request.user.is_authenticated and not request.user.has_consent:
-        return after("consent", request.path)
+        return after("consent", request.get_full_path())
     parent = None
     if respond_to:
         parent = get_object_or_404(Experience.objects.visible_to(request.user), pk=respond_to)
@@ -116,7 +129,7 @@ def write(request, respond_to=None):
         request.session.pop(DRAFT, None)
         return redirect(request.path)
     draft = request.session.get(DRAFT) if request.method == "GET" else None
-    form = ExperienceForm(request.POST or None, initial=draft)
+    form = ExperienceForm(request.POST or None, initial=draft or from_link(request))
     if form.is_valid():
         if not request.user.is_authenticated:
             request.session[DRAFT] = {field: request.POST.get(field, "") for field in DRAFT_FIELDS}
@@ -204,15 +217,18 @@ def tag_page(request, tag, experiences):
         heading = f"{capfirst(tag.name)}: what happened when people practiced"
         description = f"Read {count} {stories} from people who practiced {tag.name}."
         invitation = "Is this your practice too?"
+        parameter = "practice"
     else:
         heading = f"{capfirst(tag.name)} in meditation"
         description = f"Read {count} {stories} about {tag.name} in meditation."
         invitation = "Did this happen to you?"
+        parameter = "phenomenon"
     context = {
         "experiences": experiences,
         "heading": heading,
         "description": description,
         "invitation": invitation,
+        "write_query": urlencode({parameter: tag.slug}),
     } | browse(request.user)
     return render(request, "experiences/tag.html", context)
 

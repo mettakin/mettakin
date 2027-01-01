@@ -16,7 +16,7 @@
       {% include "experiences/_row.html" %}
     {% endfor %}
     <div class="panel-body">
-      <a href="{% url 'write' %}">{{ invitation }}</a>
+      <a href="{% url 'write' %}?{{ write_query }}">{{ invitation }}</a>
     </div>
   </section>
 {% endblock %}
