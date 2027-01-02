@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}This page is out of date · Mettakin{% endblock %}
+{% block description %}This page is out of date. Open it again and send it once more.{% endblock %}
+{% block og_title %}This page is out of date{% endblock %}
+{% block og_description %}This page is out of date. Open it again and send it once more.{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block page_class %} single{% endblock %}
+{% block side_wrap %}{% endblock %}
+
+{% block main %}
+  <section class="panel story">
+    <h1>This page is out of date</h1>
+    <p>It was open for too long, or you signed in from another tab. Open it again and send it once more.</p>
+    {# Only these two: other forms hold passwords. #}
+    {% if request.POST.title or request.POST.body %}
+      <p>Your words weren't sent. Copy them before you leave this page:</p>
+      {% if request.POST.title %}<p><strong>{{ request.POST.title }}</strong></p>{% endif %}
+      <div class="body">{{ request.POST.body|linebreaks }}</div>
+      <a class="btn" href="{{ request.path }}">Open the page again</a>
+    {% else %}
+      <a class="btn" href="{% url 'home' %}">Back to the stories</a>
+    {% endif %}
+  </section>
+{% endblock %}
