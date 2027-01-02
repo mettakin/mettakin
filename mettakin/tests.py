@@ -1,6 +1,6 @@
 from django.core import mail
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import include, path, reverse
 
 from experiences.models import Experience
@@ -93,6 +93,32 @@ class AlertTests(TestCase):
     def test_no_email_when_alerts_are_off(self):
         self.assertEqual(self.request_server_error().status_code, 500)
         self.assertEqual(mail.outbox, [])
+
+
+class OutOfDatePageTests(TestCase):
+    def setUp(self):
+        self.client = Client(enforce_csrf_checks=True)
+
+    def test_a_story_that_could_not_be_sent_is_given_back(self):
+        story = {"title": "Test story 1", "body": "Test body 1."}
+        page = self.client.post(reverse("write"), story)
+        self.assertContains(page, "<h1>This page is out of date</h1>", status_code=403)
+        self.assertContains(page, "Test story 1", status_code=403)
+        self.assertContains(page, "Test body 1.", status_code=403)
+        self.assertContains(page, '<meta name="robots" content="noindex">', status_code=403)
+
+    def test_html_in_a_story_stays_text(self):
+        code = "<script>test</script>"
+        page = self.client.post(reverse("write"), {"title": code, "body": code})
+        self.assertNotContains(page, code, status_code=403)
+        self.assertContains(page, "&lt;script&gt;test&lt;/script&gt;", count=2, status_code=403)
+
+    def test_a_password_is_never_shown(self):
+        sent = {"username": "test-member", "password": "test-password-123"}
+        page = self.client.post(reverse("login"), sent)
+        self.assertContains(page, "<h1>This page is out of date</h1>", status_code=403)
+        self.assertNotContains(page, "test-password-123", status_code=403)
+        self.assertNotContains(page, "test-member", status_code=403)
 
 
 class HomeTests(TestCase):
